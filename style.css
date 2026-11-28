@@ -104,15 +104,3 @@ main {
 @media (prefers-reduced-motion: reduce) {
   #toast { transform: translate(-50%, 0); }
 }
-
-/* Anchor the bar to the viewport and scroll the page in its own pane. */
-body { overflow: hidden; }
-main {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  margin: 0 auto;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-nav { position: fixed; inset: auto 0 0; }
