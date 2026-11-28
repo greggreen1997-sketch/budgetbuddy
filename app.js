@@ -4,6 +4,18 @@ const pounds = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP
 const money = n => pounds.format(n / 100);
 const figure = n => `<span class="figure">${money(n)}</span>`;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const settle = {duration: 210, easing: 'cubic-bezier(.2,.75,.25,1)'};
+
+function animate(element, frames, timing = settle) {
+  if (!reducedMotion.matches) return element?.animate?.(frames, timing);
+}
+
+function enter(element, x = 0, y = 6) {
+  animate(element, [
+    {opacity: .65, transform: `translate(${x}px, ${y}px)`},
+    {opacity: 1, transform: 'none'}
+  ]);
+}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
 const shift=(m,n)=>{let [y,k]=m.split('-').map(Number);return key(new Date(y,k-1+n,1))};
@@ -17,8 +29,14 @@ function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('
 function readDB(){return new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('budget');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function writeDB(value){return new Promise((resolve,reject)=>{const t=db.transaction('state','readwrite');t.objectStore('state').put(value,'budget');t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 function save(){const revision=++saveRevision;const snapshot=JSON.parse(JSON.stringify(data));saved=false;updateStatus();queue=queue.catch(()=>{}).then(async()=>{try{if(db)await writeDB(snapshot);else localStorage.setItem(storageKey,JSON.stringify(snapshot));if(revision===saveRevision){saved=true;updateStatus()}}catch(e){saved=false;updateStatus();toast('Saving failed. Export a backup now.')}});return queue}
-function updateStatus(){const s=$('#saveStatus');if(s){s.textContent=saved?'✓ Saved on device':'Not yet saved';s.classList.toggle('error',!saved)}}
-function toast(s){let el=$('#toast');el.textContent=s;el.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.display='none',3500)}
+function updateStatus(){const s=$('#saveStatus');if(s){if(saved&&s.classList.contains('error'))enter(s,0,3);s.textContent=saved?'✓ Saved on device':'Not yet saved';s.classList.toggle('error',!saved)}}
+function toast(message) {
+  const el = $('#toast');
+  el.textContent = message;
+  el.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('visible'), 3500);
+}
 function current(){return data.months[month]||{salary:0,rollover:0,extra:0,oneoffs:[],overrides:{}}}
 function ensure(){return data.months[month]||(data.months[month]={salary:0,rollover:0,extra:0,oneoffs:[],overrides:{}})}
 function allRecurring(m=month){let overrides=data.months[m]?.overrides||{};return data.series.flatMap(s=>{let v=s.versions.filter(v=>v.from<=m).sort((a,b)=>a.from.localeCompare(b.from)).at(-1);if(!v||v.deleted)return [];let o=overrides[s.id];if(o?.deleted)return [];return [{...v,...o,id:s.id,recurring:true}]})}
@@ -39,16 +57,23 @@ function monthbar() {
       ${slot ? '' : 'aria-current="date"'}><span>${label}</span></button>`;
   });
   return `<div class="monthpicker"><div class="year">${month.slice(0,4)}</div>
-    <div class="months" id="monthSwipe">${months.join('')}</div></div>`;
+    <div class="months" id="monthPicker">${months.join('')}</div></div>`;
 }
-function selectMonth(value) {
+function selectMonth(value, swipeOffset) {
   if (value === month) return;
   const direction = value > month ? 1 : -1;
-  const focused = $('#monthSwipe')?.contains(document.activeElement);
+  const focused = $('#monthPicker')?.contains(document.activeElement);
   month = value;
   render();
-  const picker = $('#monthSwipe');
+  const picker = $('#monthPicker');
   if (focused) picker?.querySelector('.active').focus({preventScroll: true});
+  if (swipeOffset !== undefined) {
+    animate($('.month-page'), [
+      {transform: `translateX(${swipeOffset}px)`},
+      {transform: 'none'}
+    ]);
+    return;
+  }
   if (!picker || reducedMotion.matches) return;
 
   const timing = {duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)'};
@@ -86,45 +111,186 @@ function bills(){let t=totals(),list=billTab==='recurring'?recurring():ordinaryO
   <div><small>One-off bills</small><strong>${figure(t.o)}</strong></div></div>
 </section><div class="seg"><button data-act="billtab" data-value="recurring" class="${billTab==='recurring'?'active':''}">Recurring</button><button data-act="billtab" data-value="oneoff" class="${billTab==='oneoff'?'active':''}">One-off</button></div>`+reorderControl()+section(billTab==='recurring'?'Recurring bills':'One-off bills',list.reduce((a,b)=>a+b.amount,0),list.map(b=>billRow(b,true)).join(''),'No bills to show.')+`<button class="primary wide" data-act="add">＋ Add new bill</button><p class="note">Recurring changes can apply to this month only or this month and future months. Earlier months stay unchanged.</p>`}
 function savings(){let t=totals();return header('Savings & investments')+monthbar()+`<section class="panel summary"><small>Total allocated this month</small><div class="balance">${figure(t.s+t.v)}</div></section>`+reorderControl()+section('Savings',t.s,allocations('savings').map(b=>billRow(b,true)).join(''),'No savings allocations this month.')+`<button class="primary wide" data-act="addallocation" data-kind="savings">＋ Add savings</button>`+section('Investments',t.v,allocations('investments').map(b=>billRow(b,true)).join(''),'No investment allocations this month.')+`<button class="primary wide" data-act="addallocation" data-kind="investments">＋ Add investment</button><p class="note">Allocations reduce your remaining budget. They are not account balances or investment valuations.</p>`}
-function settings(){return header('Settings')+`<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel"><button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${data.theme!=='light'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button></div></div><div class="row"><span>Version</span><small>1.3</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p>`}
-function render(){if(!ready)return;document.documentElement.dataset.theme=data.theme==='light'?'light':'dark';document.querySelector('meta[name=theme-color]').content=data.theme==='light'?'#f2f5f4':'#101619';app.innerHTML=tab==='overview'?overview():tab==='bills'?bills():tab==='savings'?savings():settings();$('#nav').innerHTML=Object.entries(icons).map(([k,v])=>`<button class="${tab===k?'active':''}" data-act="tab" data-value="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('');updateStatus();bindGestures()}
-function dialog(html,action){$('#fields').innerHTML=html;submitAction=action;modal.showModal()}
+function settings(){return header('Settings')+`<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel"><button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${data.theme!=='light'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button></div></div><div class="row"><span>Version</span><small>1.4</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p>`}
+function monthContent() {
+  return tab === 'overview' ? overview() : tab === 'bills' ? bills() : savings();
+}
+
+function render() {
+  if (!ready) return;
+  endSwipe();
+  app.getAnimations().forEach(animation => animation.cancel());
+  document.documentElement.dataset.theme = data.theme === 'light' ? 'light' : 'dark';
+  document.querySelector('meta[name=theme-color]').content = data.theme === 'light' ? '#f2f5f4' : '#101619';
+  app.innerHTML = tab === 'settings' ? settings() : `<div class="month-page">${monthContent()}</div>`;
+  $('#nav').innerHTML = Object.entries(icons).map(([k,v]) => `<button class="${tab===k?'active':''}" data-act="tab" data-value="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+  updateStatus();
+  app.querySelectorAll('[data-grip]').forEach(grip => grip.addEventListener('pointerdown', beginCardDrag));
+}
+
+function dialog(html, action) {
+  endSwipe();
+  $('#fields').innerHTML = html;
+  submitAction = action;
+  if (!modal.open) modal.showModal();
+  enter(modal, 0, 10);
+}
 function amountInput(n){return `<label for="amount">Amount (£)</label><input id="amount" name="amount" type="number" inputmode="decimal" min="0" max="99999999" step="0.01" placeholder="0.00" value="${!n?'':(n/100).toFixed(2)}">`}
 function cents(v){let n=Math.round(Number(v)*100);if(!Number.isSafeInteger(n)||n<0||n>9999999900)throw Error('Enter a valid amount.');return n}
 function income(k){let labels={salary:'Salary',rollover:'Rollover income',extra:'Extra income'};dialog(`<h2>Edit ${labels[k].toLowerCase()}</h2><p class="note">${monthName(month)}</p>${amountInput(current()[k])}`,f=>{ensure()[k]=cents(f.amount);changed()})}
 function findBill(id,type){return (type==='recurring'?allRecurring():current().oneoffs).find(b=>b.id===id)}
-function editBill(id,type,kind){let b=id?findBill(id,type):null;if(id&&!b)return;kind=b?.kind||kind||'';let noun=kind?'allocation':'bill';let isRec=b?b.recurring:kind?false:tab!=='bills'||billTab==='recurring';dialog(`<h2>${b?'Edit':'Add'} ${noun}</h2><p class="note">${monthName(month)}</p><label for="name"> ${kind?"Allocation name":"Bill name"}</label><input id="name" name="name" maxlength="100" required value="${esc(b?.name||'')}">${amountInput(b?.amount)}${kind?'':`<label for="day">Due day (optional)</label><input id="day" name="day" type="number" inputmode="numeric" min="1" max="31" value="${b?.day||''}">`}${b?`<p class="note">${isRec?'Recurring':'One-off'} ${noun}</p>`:`<label for="type">${kind?"Frequency":"Bill type"}</label><select id="type" name="type"><option value="recurring" ${isRec?'selected':''}>Recurring monthly</option><option value="oneoff" ${!isRec?'selected':''}>One-off</option></select>`}${b&&isRec?'<label for="scope">Apply changes to</label><select id="scope" name="scope"><option value="future">This month and future months</option><option value="single">This month only</option></select>':''}${b?`<button type="button" class="danger wide" id="deleteInModal">Delete ${noun}</button>`:''}`,f=>{let name=f.name.trim();if(!name)throw Error('Enter a bill name.');let val={name,amount:cents(f.amount),day:f.day?Number(f.day):null,...(kind?{kind}:{})};if(b){if(isRec){if(f.scope==='single')ensure().overrides[id]=val;else {let s=data.series.find(s=>s.id===id);s.versions=s.versions.filter(v=>v.from<month);s.versions.push({...val,from:month});delete ensure().overrides[id]}}else Object.assign(ensure().oneoffs.find(x=>x.id===id),val)}else if(f.type==='recurring')data.series.push({id:uid(),versions:[{...val,from:month}]});else ensure().oneoffs.push({...val,id:uid()});changed()});if(b)$('#deleteInModal').onclick=()=>{modal.close();deleteBill(id,type)}}
+function editBill(id,type,kind){let b=id?findBill(id,type):null;if(id&&!b)return;kind=b?.kind||kind||'';let noun=kind?'allocation':'bill';let isRec=b?b.recurring:kind?false:tab!=='bills'||billTab==='recurring';dialog(`<h2>${b?'Edit':'Add'} ${noun}</h2><p class="note">${monthName(month)}</p><label for="name"> ${kind?"Allocation name":"Bill name"}</label><input id="name" name="name" maxlength="100" required value="${esc(b?.name||'')}">${amountInput(b?.amount)}${kind?'':`<label for="day">Due day (optional)</label><input id="day" name="day" type="number" inputmode="numeric" min="1" max="31" value="${b?.day||''}">`}${b?`<p class="note">${isRec?'Recurring':'One-off'} ${noun}</p>`:`<label for="type">${kind?"Frequency":"Bill type"}</label><select id="type" name="type"><option value="recurring" ${isRec?'selected':''}>Recurring monthly</option><option value="oneoff" ${!isRec?'selected':''}>One-off</option></select>`}${b&&isRec?'<label for="scope">Apply changes to</label><select id="scope" name="scope"><option value="future">This month and future months</option><option value="single">This month only</option></select>':''}${b?`<button type="button" class="danger wide" id="deleteInModal">Delete ${noun}</button>`:''}`,f=>{let name=f.name.trim();if(!name)throw Error('Enter a bill name.');let val={name,amount:cents(f.amount),day:f.day?Number(f.day):null,...(kind?{kind}:{})};if(b){if(isRec){if(f.scope==='single')ensure().overrides[id]=val;else {let s=data.series.find(s=>s.id===id);s.versions=s.versions.filter(v=>v.from<month);s.versions.push({...val,from:month});delete ensure().overrides[id]}}else Object.assign(ensure().oneoffs.find(x=>x.id===id),val)}else if(f.type==='recurring')data.series.push({id:uid(),versions:[{...val,from:month}]});else ensure().oneoffs.push({...val,id:uid()});changed()});if(b)$('#deleteInModal').onclick=()=>{deleteBill(id,type)}}
 function deleteBill(id,type){let b=findBill(id,type);if(!b)return;dialog(`<h2>Delete ${b.kind?"allocation":"bill"}?</h2><p>${esc(b.name)} · ${money(b.amount)}</p>${type==='recurring'?'<label for="scope">Remove from</label><select id="scope" name="scope"><option value="future">This month and future months</option><option value="single">This month only</option></select>':'<p class="note">This removes the entry from this month.</p>'}`,f=>{if(type==='recurring'){if(f.scope==='single')ensure().overrides[id]={deleted:true};else {let s=data.series.find(s=>s.id===id);s.versions=s.versions.filter(v=>v.from<month);s.versions.push({from:month,deleted:true});delete ensure().overrides[id]}}else ensure().oneoffs=ensure().oneoffs.filter(b=>b.id!==id);changed()});form.querySelector('[type=submit]').textContent='Delete'}
-function changed(){save();render()}
+function changed() {
+  const previousFigures = [...app.querySelectorAll('.figure')].map(el => el.textContent);
+  const rows = () => [...app.querySelectorAll('.billcard')].map(el => [JSON.stringify([el.dataset.group, el.dataset.rowId]), el]);
+  const previousRows = new Map(rows());
+  const bounds = new Map([...previousRows].map(([key, el]) => [key, el.getBoundingClientRect()]));
+  save();
+  render();
+  if (reducedMotion.matches) return;
+
+  const currentRows = new Map(rows());
+  for (const [key, el] of currentRows) {
+    if (!previousRows.has(key)) enter(el);
+  }
+  for (const [key, el] of previousRows) {
+    const rect = bounds.get(key);
+    if (currentRows.has(key) || rect.bottom <= 0 || rect.top >= innerHeight) continue;
+    el.classList.add('deleted-row');
+    el.inert = true;
+    Object.assign(el.style, {left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`});
+    document.body.append(el);
+    const exit = animate(el, [
+      {opacity: .7, transform: 'none'},
+      {opacity: 0, transform: 'translateY(-6px) scale(.98)'}
+    ]);
+    if (exit) exit.finished.then(() => el.remove(), () => el.remove());
+    else el.remove();
+  }
+  app.querySelectorAll('.figure').forEach((el, index) => {
+    if (el.textContent !== previousFigures[index]) enter(el, 0, 3);
+  });
+}
 form.addEventListener('submit',e=>{e.preventDefault();try{submitAction(Object.fromEntries(new FormData(form)));modal.close();form.querySelector('[type=submit]').textContent='Save'}catch(e){toast(e.message)}});$('#cancel').onclick=()=>modal.close();modal.addEventListener('close',()=>{if(!modal.open)form.querySelector('[type=submit]').textContent='Save'});
 function backup(){let now=new Date().toISOString(),copy={...data,lastBackup:now},file=new File([JSON.stringify(copy,null,2)],`BudgetBuddy-${now.slice(0,10)}.json`,{type:'application/json'});const done=()=>{data.lastBackup=now;changed();toast('Backup prepared. Keep it in Files or iCloud Drive.')};if(navigator.canShare?.({files:[file]})){navigator.share({files:[file],title:'BudgetBuddy backup'}).then(done).catch(e=>{if(e.name!=='AbortError')download()})}else download();function download(){let url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);done()}}
 const validMonth=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);const validAmount=n=>Number.isSafeInteger(n)&&n>=0&&n<=9999999900;const validId=s=>typeof s==='string'&&s.length>0&&s.length<200&&!['__proto__','constructor','prototype'].includes(s);const validBill=b=>b&&(b.kind==null||['savings','investments'].includes(b.kind))&&typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=100&&validAmount(b.amount)&&(b.day==null||Number.isInteger(b.day)&&b.day>=1&&b.day<=31);const object=o=>o&&typeof o==='object'&&!Array.isArray(o);
 function validate(d){if(!object(d)||(d.theme!=null&&!['dark','light'].includes(d.theme))||(d.order!=null&&(!object(d.order)||!Object.values(d.order).every(v=>Array.isArray(v)&&v.every(validId))))||d.version!==1||!object(d.months)||!Array.isArray(d.series))return false;let ids=new Set();for(let s of d.series){if(!object(s)||!validId(s.id)||ids.has(s.id)||!Array.isArray(s.versions)||!s.versions.length)return false;ids.add(s.id);if(!s.versions.every(v=>object(v)&&validMonth(v.from)&&(v.deleted===true||validBill(v))))return false}for(let [m,c] of Object.entries(d.months)){if(!validMonth(m)||!object(c)||!['salary','rollover','extra'].every(k=>validAmount(c[k]))||!Array.isArray(c.oneoffs)||!c.oneoffs.every(b=>validBill(b)&&validId(b.id))||!object(c.overrides))return false;for(let [id,b] of Object.entries(c.overrides))if(!ids.has(id)||!object(b)||!(b.deleted===true||validBill(b)))return false}return d.lastBackup==null||typeof d.lastBackup==='string'&&Number.isFinite(Date.parse(d.lastBackup))}
 $('#restore').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>20*1024*1024)throw Error();let d=JSON.parse(await f.text());if(!validate(d))throw Error();if(!confirm('Replace all current budget data with this backup?'))return;data=d;changed();toast('Backup restored.')}catch{toast('Invalid or unsupported backup. Your data was not changed.')}};
-document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b||!ready)return;let a=b.dataset;switch(a.act){case'tab':reorder=false;tab=a.value;render();window.scrollTo(0,0);break;case'month':selectMonth(a.month);break;case'billtab':reorder=false;billTab=a.value;render();break;case'income':income(a.key);break;case'add':editBill();break;case'addallocation':editBill(null,null,a.kind);break;case'edit':editBill(a.id,a.type);break;case'delete':deleteBill(a.id,a.type);break;case'reorder':reorder=!reorder;render();break;case'theme':data.theme=a.value;changed();break;case'move':{let ids=groupList(a.group).map(x=>x.id),i=ids.indexOf(a.id),j=i+Number(a.dir);if(i>=0&&j>=0&&j<ids.length){[ids[i],ids[j]]=[ids[j],ids[i]];setOrder(a.group,ids)}break}case'update':checkUpdate(true);break;case'backup':backup();break;case'restore':$('#restore').click();break}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b||!ready)return;let a=b.dataset;switch(a.act){case'tab':if(tab===a.value)break;reorder=false;tab=a.value;render();window.scrollTo(0,0);enter(app);enter($('#nav .active svg'),0,3);break;case'month':selectMonth(a.month);break;case'billtab':reorder=false;billTab=a.value;render();app.querySelectorAll('.seg ~ .panel').forEach(panel=>enter(panel));break;case'income':income(a.key);break;case'add':editBill();break;case'addallocation':editBill(null,null,a.kind);break;case'edit':editBill(a.id,a.type);break;case'delete':deleteBill(a.id,a.type);break;case'reorder':reorder=!reorder;render();break;case'theme':if(data.theme===a.value)break;data.theme=a.value;changed();enter($('.themebuttons .selected'),0,2);break;case'move':{let ids=groupList(a.group).map(x=>x.id),i=ids.indexOf(a.id),j=i+Number(a.dir);if(i>=0&&j>=0&&j<ids.length){[ids[i],ids[j]]=[ids[j],ids[i]];setOrder(a.group,ids)}break}case'update':checkUpdate(true);break;case'backup':backup();break;case'restore':$('#restore').click();break}});
 (async()=>{app.innerHTML='<p>Loading your budget…</p>';try{db=await openDB();let d=await readDB();if(d){if(!validate(d))throw Error('Stored data invalid');data=d}else{let legacy=localStorage.getItem(storageKey);if(legacy){let parsed=JSON.parse(legacy);if(!validate(parsed))throw Error();data=parsed;await writeDB(data)}}}catch(e){if(db){app.innerHTML='<h1>Unable to load budget</h1><p>Your existing data has not been overwritten. Reopen the app and try again.</p>';return}try{let d=localStorage.getItem(storageKey);if(d){let parsed=JSON.parse(d);if(!validate(parsed))throw Error();data=parsed}}catch{app.innerHTML='<h1>Storage unavailable</h1><p>Open in a normal Safari window and try again.</p>';return}}ready=true;render();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator&&location.protocol!=='file:')setupUpdates()})();
 
-function bindGestures() {
-  const picker = $('#monthSwipe');
-  let start;
-  picker?.addEventListener('touchstart', e => {
-    start = e.touches.length === 1 ? e.touches[0] : null;
-  }, {passive: true});
-  picker?.addEventListener('touchcancel', () => { start = null; });
-  picker?.addEventListener('touchend', e => {
-    const end = e.changedTouches[0];
-    if (!start || end.identifier !== start.identifier) return;
-    const dx = end.clientX - start.clientX;
-    const dy = end.clientY - start.clientY;
-    start = null;
-    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
-      selectMonth(shift(month, dx < 0 ? 1 : -1));
-    }
-  }, {passive: true});
-  app.querySelectorAll('[data-grip]').forEach(grip => {
-    grip.addEventListener('pointerdown', beginCardDrag);
-  });
+let swipe;
+let blockSwipeClickUntil = 0;
+
+function endSwipe(keepPreview = false) {
+  if (!swipe) return;
+  const gesture = swipe;
+  swipe = undefined;
+  gesture.page.style.transform = '';
+  if (keepPreview !== true) gesture.preview?.remove();
+  if (gesture.horizontal) blockSwipeClickUntil = performance.now() + 400;
+  return gesture;
 }
+
+app.addEventListener('touchstart', event => {
+  if (swipe) {
+    endSwipe();
+    return;
+  }
+  if (event.touches.length !== 1 || reorder || modal.open || tab === 'settings') return;
+  const {identifier, clientX, clientY} = event.touches[0];
+  const width = document.documentElement.clientWidth;
+  const edge = Math.max(26, width * .05);
+  const style = getComputedStyle(app);
+  const inset = side => parseFloat(style.getPropertyValue(`--swipe-inset-${side}`)) || 0;
+  if (clientX < Math.max(edge, inset('left')) ||
+      clientX > width - Math.max(edge, inset('right')) ||
+      clientY < Math.max(24, inset('top')) ||
+      clientY > innerHeight - Math.max(24, inset('bottom'))) return;
+
+  blockSwipeClickUntil = 0;
+  const page = $('.month-page');
+  if (!page) return;
+  app.querySelectorAll('.month-preview').forEach(preview => preview.remove());
+  page.getAnimations().forEach(animation => animation.cancel());
+  swipe = {identifier, x: clientX, y: clientY, page, width: page.offsetWidth, offset: 0};
+}, {passive: true});
+
+app.addEventListener('touchmove', event => {
+  if (!swipe) return;
+  if (!event.cancelable || event.touches.length !== 1 || reorder || modal.open) {
+    endSwipe();
+    return;
+  }
+  const touch = event.touches[0];
+  const dx = touch.clientX - swipe.x;
+  const dy = touch.clientY - swipe.y;
+  if (!swipe.horizontal) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.3) {
+      endSwipe();
+      return;
+    }
+    swipe.horizontal = true;
+  }
+  event.preventDefault();
+  swipe.offset = Math.max(-swipe.width, Math.min(swipe.width, dx));
+  if (reducedMotion.matches) return;
+
+  const direction = dx < 0 ? 1 : -1;
+  if (direction !== swipe.direction) {
+    swipe.preview?.remove();
+    const preview = document.createElement('div');
+    preview.className = 'month-page month-preview';
+    preview.inert = true;
+    preview.style.maxHeight = `${swipe.page.offsetHeight}px`;
+    preview.setAttribute('aria-hidden', 'true');
+    const originalMonth = month;
+    try {
+      month = shift(month, direction);
+      preview.innerHTML = monthContent();
+    } finally {
+      month = originalMonth;
+    }
+    preview.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    app.append(preview);
+    swipe.preview = preview;
+    swipe.direction = direction;
+  }
+  swipe.page.style.transform = `translateX(${swipe.offset}px)`;
+  swipe.preview.style.transform = `translateX(${swipe.offset + direction * swipe.width}px)`;
+}, {passive: false});
+
+app.addEventListener('touchend', event => {
+  if (!swipe || ![...event.changedTouches].some(touch => touch.identifier === swipe.identifier)) return;
+  const {horizontal, offset, width, page, preview, direction} = endSwipe(true);
+  if (!horizontal) return;
+  if (Math.abs(offset) >= Math.min(72, width * .18)) {
+    const step = offset < 0 ? 1 : -1;
+    preview?.remove();
+    selectMonth(shift(month, step), offset + step * width);
+  } else {
+    animate(page, [{transform: `translateX(${offset}px)`}, {transform: 'none'}]);
+    if (preview) {
+      const position = direction * width;
+      preview.style.transform = `translateX(${position}px)`;
+      const exit = animate(preview, [
+        {transform: `translateX(${position + offset}px)`},
+        {transform: `translateX(${position}px)`}
+      ]);
+      if (exit) exit.finished.then(() => preview.remove(), () => preview.remove());
+      else preview.remove();
+    }
+  }
+}, {passive: true});
+app.addEventListener('touchcancel', endSwipe, {passive: true});
+app.addEventListener('click', event => {
+  if (event.detail && performance.now() < blockSwipeClickUntil) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
 
 function beginCardDrag(event) {
   if (!event.isPrimary || event.button !== 0 || document.querySelector('.drag-preview')) return;

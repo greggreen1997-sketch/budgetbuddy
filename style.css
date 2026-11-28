@@ -45,3 +45,62 @@ main { padding-top: calc(18px + env(safe-area-inset-top, 0px)); }
 @media (prefers-reduced-motion: no-preference) {
   .drag-preview { scale: 1.02; }
 }
+
+/* Leave native edge navigation and vertical scrolling available. */
+html { overflow-x: clip; }
+main {
+  position: relative;
+  --swipe-inset-left: env(safe-area-inset-left, 0px);
+  --swipe-inset-right: env(safe-area-inset-right, 0px);
+  --swipe-inset-top: env(safe-area-inset-top, 0px);
+  --swipe-inset-bottom: env(safe-area-inset-bottom, 0px);
+}
+.months { touch-action: auto; }
+.month-preview {
+  position: absolute;
+  inset: calc(18px + env(safe-area-inset-top, 0px)) 16px auto;
+  pointer-events: none;
+  overflow: clip;
+}
+.deleted-row {
+  position: fixed;
+  z-index: 4;
+  pointer-events: none;
+  background: var(--panel);
+  border-radius: 12px;
+}
+#toast {
+  display: block;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate(-50%, 6px);
+}
+#toast.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html, body, .panel, nav, dialog {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+  button { transition: scale 130ms ease-out, color 150ms ease, background-color 150ms ease; }
+  button:active:not(:disabled) { scale: .97; }
+  .drag-preview { transition: scale 150ms ease-out; }
+  dialog {
+    transition: opacity 160ms ease, translate 160ms ease, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+  dialog:not([open]) { opacity: 0; translate: 0 8px; pointer-events: none; }
+  dialog:not([open])::backdrop { background: transparent; pointer-events: none; }
+  dialog::backdrop { transition: background-color 160ms ease; }
+  @starting-style {
+    .drag-preview { scale: 1; }
+    dialog[open]::backdrop { background: transparent; }
+  }
+  #toast { transition: opacity 180ms ease, transform 180ms ease, visibility 180ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #toast { transform: translate(-50%, 0); }
+}
