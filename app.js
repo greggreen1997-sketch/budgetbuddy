@@ -4,6 +4,7 @@ const pounds = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP
 const money = n => pounds.format(n / 100);
 const figure = n => `<span class="figure">${money(n)}</span>`;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const monthSettle = {duration: 340, easing: 'cubic-bezier(.22,.68,.3,1)'};
 const settle = {duration: 210, easing: 'cubic-bezier(.2,.75,.25,1)'};
 
 function animate(element, frames, timing = settle) {
@@ -23,7 +24,7 @@ const monthName=(m,short=false)=>new Date(m+'-01T12:00:00').toLocaleDateString('
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const fresh=()=>({version:1,months:{},series:[],lastBackup:null});
 let reorder=false, registration=null, updating=false, saveRevision=0;
-let data=fresh(), month=key(new Date()), tab='overview', billTab='recurring', db, ready=false, saved=true, queue=Promise.resolve(), toastTimer, submitAction;
+let data=fresh(), month=key(new Date()), tab='overview', billTab='recurring', savingsTab='savings', db, ready=false, saved=true, queue=Promise.resolve(), toastTimer, submitAction;
 const storageKey='budgetbuddy-v1';
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open('BudgetBuddy',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function readDB(){return new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('budget');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -45,7 +46,6 @@ function allocations(kind){return orderList([...allRecurring(),...current().oneo
 function ordinaryOneoffs(){return orderList(current().oneoffs.filter(b=>!b.kind),'oneoff')}
 function totals(){let c=current(),r=recurring().reduce((a,b)=>a+b.amount,0),o=ordinaryOneoffs().reduce((a,b)=>a+b.amount,0),i=c.salary+c.rollover+c.extra,s=allocations("savings").reduce((a,b)=>a+b.amount,0),v=allocations("investments").reduce((a,b)=>a+b.amount,0);return {r,o,i,s,v,left:i-r-o-s-v}}
 const icons={overview:'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/>',bills:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',savings:'<path d="M3 11h2l2-4h9l3 3h2v6h-3l-1 4h-3v-3H9v3H6l-1-4H3z"/><path d="M10 4h5M15 10h.01"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-2 3 1 3-3 3-3-1-2 3-3-2-3 1-3-3 1-3-2-3 3-3 3 1z"/>'};
-function header(title){return `<div class="top"><h1>${title}</h1><span id="saveStatus" class="status"></span></div>`}
 function monthbar() {
   const months = [-1, 0, 1].map(slot => {
     const value = shift(month, slot);
@@ -59,7 +59,7 @@ function monthbar() {
   return `<div class="monthpicker"><div class="year">${month.slice(0,4)}</div>
     <div class="months" id="monthPicker">${months.join('')}</div></div>`;
 }
-function selectMonth(value, swipeOffset) {
+function selectMonth(value) {
   if (value === month) return;
   const direction = value > month ? 1 : -1;
   const focused = $('#monthPicker')?.contains(document.activeElement);
@@ -67,13 +67,6 @@ function selectMonth(value, swipeOffset) {
   render();
   const picker = $('#monthPicker');
   if (focused) picker?.querySelector('.active').focus({preventScroll: true});
-  if (swipeOffset !== undefined) {
-    animate($('.month-page'), [
-      {transform: `translateX(${swipeOffset}px)`},
-      {transform: 'none'}
-    ]);
-    return;
-  }
   if (!picker || reducedMotion.matches) return;
 
   const timing = {duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)'};
@@ -105,13 +98,50 @@ function setOrder(g, ids, redraw = true) {
 function reorderControl(){return `<div class="reorderbar"><span class="note">${reorder?'Drag the grip or use arrows to move items.':'Tap a card to edit or delete.'}</span><button class="secondary" data-act="reorder">${reorder?'Done':'Reorder'}</button></div>`}
 function section(title,total,rows,empty){return `<section class="panel"><div class="heading"><h2>${title}</h2><strong>${figure(total)}</strong></div>${rows||`<div class="empty">${empty}</div>`}</section>`}
 function overview(){let c=current(),t=totals();return monthbar()+`<section class="panel summary"><small>Remaining balance</small><div class="balance ${t.left<0?'negative':''}">${figure(t.left)}</div><div class="totals"><div><small>Total income</small><strong>${figure(t.i)}</strong></div><div><small>Total bills</small><strong>${figure(t.r+t.o)}</strong></div><div><small>Savings</small><strong>${figure(t.s)}</strong></div><div><small>Investments</small><strong>${figure(t.v)}</strong></div></div></section>`+section('Income',t.i,[['salary','Salary','£'],['rollover','Rollover income','↻'],['extra','Extra income','+']].map(([k,l,g])=>`<button class="row editrow" data-act="income" data-key="${k}"><span class="glyph">${g}</span><span class="label">${l}</span><strong class="amount">${figure(c[k])}</strong><span class="chev">›</span></button>`).join(''),'')+section('Recurring bills',t.r,recurring().map(b=>billRow(b)).join(''),'No recurring bills yet.')+section('One-off bills',t.o,ordinaryOneoffs().map(b=>billRow(b)).join(''),'No one-off bills this month.')+section('Savings & investments',t.s+t.v,[...allocations('savings'),...allocations('investments')].map(b=>billRow(b)).join(''),'No allocations this month.')+`<button class="primary wide" data-act="add">＋ Add bill</button>`}
-function bills(){let t=totals(),list=billTab==='recurring'?recurring():ordinaryOneoffs();return header('Bills')+monthbar()+`<section class="panel summary">
-  <small>Total monthly bills</small><div class="balance">${figure(t.r+t.o)}</div>
-  <div class="totals"><div><small>Recurring bills</small><strong>${figure(t.r)}</strong></div>
-  <div><small>One-off bills</small><strong>${figure(t.o)}</strong></div></div>
-</section><div class="seg"><button data-act="billtab" data-value="recurring" class="${billTab==='recurring'?'active':''}">Recurring</button><button data-act="billtab" data-value="oneoff" class="${billTab==='oneoff'?'active':''}">One-off</button></div>`+reorderControl()+section(billTab==='recurring'?'Recurring bills':'One-off bills',list.reduce((a,b)=>a+b.amount,0),list.map(b=>billRow(b,true)).join(''),'No bills to show.')+`<button class="primary wide" data-act="add">＋ Add new bill</button><p class="note">Recurring changes can apply to this month only or this month and future months. Earlier months stay unchanged.</p>`}
-function savings(){let t=totals();return header('Savings & investments')+monthbar()+`<section class="panel summary"><small>Total allocated this month</small><div class="balance">${figure(t.s+t.v)}</div></section>`+reorderControl()+section('Savings',t.s,allocations('savings').map(b=>billRow(b,true)).join(''),'No savings allocations this month.')+`<button class="primary wide" data-act="addallocation" data-kind="savings">＋ Add savings</button>`+section('Investments',t.v,allocations('investments').map(b=>billRow(b,true)).join(''),'No investment allocations this month.')+`<button class="primary wide" data-act="addallocation" data-kind="investments">＋ Add investment</button><p class="note">Allocations reduce your remaining budget. They are not account balances or investment valuations.</p>`}
-function settings(){return header('Settings')+`<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel"><button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${data.theme!=='light'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button></div></div><div class="row"><span>Version</span><small>1.4</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p>`}
+function monthlySummary(title, first, second) {
+  return `<section class="panel summary">
+    <small>${title}</small><div class="balance">${figure(first.amount + second.amount)}</div>
+    <div class="totals">
+      <div><small>${first.label}</small><strong>${figure(first.amount)}</strong></div>
+      <div><small>${second.label}</small><strong>${figure(second.amount)}</strong></div>
+    </div>
+  </section>`;
+}
+
+function listSelector(action, selected, options) {
+  return `<div class="seg">${Object.entries(options).map(([value, label]) =>
+    `<button data-act="${action}" data-value="${value}" class="${selected === value ? 'active' : ''}"
+      aria-pressed="${selected === value}">${label}</button>`
+  ).join('')}</div>`;
+}
+
+function bills() {
+  const t = totals();
+  const labels = {recurring: 'Recurring', oneoff: 'One-off'};
+  const list = groupList(billTab);
+  return monthbar() + monthlySummary('Total monthly bills',
+    {label: 'Recurring bills', amount: t.r}, {label: 'One-off bills', amount: t.o}) +
+    listSelector('billtab', billTab, labels) + reorderControl() +
+    section(`${labels[billTab]} bills`, billTab === 'recurring' ? t.r : t.o,
+      list.map(b => billRow(b, true)).join(''), 'No bills to show.') +
+    `<button class="primary wide" data-act="add">＋ Add new bill</button>
+    <p class="note">Recurring changes can apply to this month only or this month and future months. Earlier months stay unchanged.</p>`;
+}
+
+function savings() {
+  const t = totals();
+  const labels = {savings: 'Savings', investments: 'Investments'};
+  const label = labels[savingsTab];
+  const isSavings = savingsTab === 'savings';
+  return monthbar() + monthlySummary('Total allocated this month',
+    {label: labels.savings, amount: t.s}, {label: labels.investments, amount: t.v}) +
+    listSelector('savingstab', savingsTab, labels) + reorderControl() +
+    section(label, isSavings ? t.s : t.v, allocations(savingsTab).map(b => billRow(b, true)).join(''),
+      isSavings ? 'No savings allocations this month.' : 'No investment allocations this month.') +
+    `<button class="primary wide" data-act="addallocation" data-kind="${savingsTab}">＋ Add ${isSavings ? 'savings' : 'investment'}</button>
+    <p class="note">Allocations reduce your remaining budget. They are not account balances or investment valuations.</p>`;
+}
+function settings(){return `<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel"><button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${data.theme!=='light'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button></div></div><div class="row"><span>Version</span><small>1.4.1</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p>`}
 function monthContent() {
   return tab === 'overview' ? overview() : tab === 'bills' ? bills() : savings();
 }
@@ -124,6 +154,7 @@ function render() {
   document.querySelector('meta[name=theme-color]').content = data.theme === 'light' ? '#f2f5f4' : '#101619';
   app.innerHTML = tab === 'settings' ? settings() : `<div class="month-page">${monthContent()}</div>`;
   $('#nav').innerHTML = Object.entries(icons).map(([k,v]) => `<button class="${tab===k?'active':''}" data-act="tab" data-value="${k}" ${tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${v}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('');
+  app.setAttribute('aria-label', tab[0].toUpperCase() + tab.slice(1));
   updateStatus();
   app.querySelectorAll('[data-grip]').forEach(grip => grip.addEventListener('pointerdown', beginCardDrag));
 }
@@ -177,7 +208,7 @@ function backup(){let now=new Date().toISOString(),copy={...data,lastBackup:now}
 const validMonth=m=>typeof m==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(m);const validAmount=n=>Number.isSafeInteger(n)&&n>=0&&n<=9999999900;const validId=s=>typeof s==='string'&&s.length>0&&s.length<200&&!['__proto__','constructor','prototype'].includes(s);const validBill=b=>b&&(b.kind==null||['savings','investments'].includes(b.kind))&&typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=100&&validAmount(b.amount)&&(b.day==null||Number.isInteger(b.day)&&b.day>=1&&b.day<=31);const object=o=>o&&typeof o==='object'&&!Array.isArray(o);
 function validate(d){if(!object(d)||(d.theme!=null&&!['dark','light'].includes(d.theme))||(d.order!=null&&(!object(d.order)||!Object.values(d.order).every(v=>Array.isArray(v)&&v.every(validId))))||d.version!==1||!object(d.months)||!Array.isArray(d.series))return false;let ids=new Set();for(let s of d.series){if(!object(s)||!validId(s.id)||ids.has(s.id)||!Array.isArray(s.versions)||!s.versions.length)return false;ids.add(s.id);if(!s.versions.every(v=>object(v)&&validMonth(v.from)&&(v.deleted===true||validBill(v))))return false}for(let [m,c] of Object.entries(d.months)){if(!validMonth(m)||!object(c)||!['salary','rollover','extra'].every(k=>validAmount(c[k]))||!Array.isArray(c.oneoffs)||!c.oneoffs.every(b=>validBill(b)&&validId(b.id))||!object(c.overrides))return false;for(let [id,b] of Object.entries(c.overrides))if(!ids.has(id)||!object(b)||!(b.deleted===true||validBill(b)))return false}return d.lastBackup==null||typeof d.lastBackup==='string'&&Number.isFinite(Date.parse(d.lastBackup))}
 $('#restore').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>20*1024*1024)throw Error();let d=JSON.parse(await f.text());if(!validate(d))throw Error();if(!confirm('Replace all current budget data with this backup?'))return;data=d;changed();toast('Backup restored.')}catch{toast('Invalid or unsupported backup. Your data was not changed.')}};
-document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b||!ready)return;let a=b.dataset;switch(a.act){case'tab':if(tab===a.value)break;reorder=false;tab=a.value;render();window.scrollTo(0,0);enter(app);enter($('#nav .active svg'),0,3);break;case'month':selectMonth(a.month);break;case'billtab':reorder=false;billTab=a.value;render();app.querySelectorAll('.seg ~ .panel').forEach(panel=>enter(panel));break;case'income':income(a.key);break;case'add':editBill();break;case'addallocation':editBill(null,null,a.kind);break;case'edit':editBill(a.id,a.type);break;case'delete':deleteBill(a.id,a.type);break;case'reorder':reorder=!reorder;render();break;case'theme':if(data.theme===a.value)break;data.theme=a.value;changed();enter($('.themebuttons .selected'),0,2);break;case'move':{let ids=groupList(a.group).map(x=>x.id),i=ids.indexOf(a.id),j=i+Number(a.dir);if(i>=0&&j>=0&&j<ids.length){[ids[i],ids[j]]=[ids[j],ids[i]];setOrder(a.group,ids)}break}case'update':checkUpdate(true);break;case'backup':backup();break;case'restore':$('#restore').click();break}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-act]');if(!b||!ready)return;let a=b.dataset;switch(a.act){case'tab':if(tab===a.value)break;reorder=false;tab=a.value;render();window.scrollTo(0,0);enter(app);enter($('#nav .active svg'),0,3);break;case'month':selectMonth(a.month);break;case'billtab':case'savingstab':if(a.act==='billtab')billTab=a.value;else savingsTab=a.value;reorder=false;render();app.querySelector(`.seg [data-value="${a.value}"]`).focus({preventScroll:true});enter($('.seg ~ .panel'));break;case'income':income(a.key);break;case'add':editBill();break;case'addallocation':editBill(null,null,a.kind);break;case'edit':editBill(a.id,a.type);break;case'delete':deleteBill(a.id,a.type);break;case'reorder':reorder=!reorder;render();break;case'theme':if(data.theme===a.value)break;data.theme=a.value;changed();enter($('.themebuttons .selected'),0,2);break;case'move':{let ids=groupList(a.group).map(x=>x.id),i=ids.indexOf(a.id),j=i+Number(a.dir);if(i>=0&&j>=0&&j<ids.length){[ids[i],ids[j]]=[ids[j],ids[i]];setOrder(a.group,ids)}break}case'update':checkUpdate(true);break;case'backup':backup();break;case'restore':$('#restore').click();break}});
 (async()=>{app.innerHTML='<p>Loading your budget…</p>';try{db=await openDB();let d=await readDB();if(d){if(!validate(d))throw Error('Stored data invalid');data=d}else{let legacy=localStorage.getItem(storageKey);if(legacy){let parsed=JSON.parse(legacy);if(!validate(parsed))throw Error();data=parsed;await writeDB(data)}}}catch(e){if(db){app.innerHTML='<h1>Unable to load budget</h1><p>Your existing data has not been overwritten. Reopen the app and try again.</p>';return}try{let d=localStorage.getItem(storageKey);if(d){let parsed=JSON.parse(d);if(!validate(parsed))throw Error();data=parsed}}catch{app.innerHTML='<h1>Storage unavailable</h1><p>Open in a normal Safari window and try again.</p>';return}}ready=true;render();navigator.storage?.persist?.().catch(()=>{});if('serviceWorker'in navigator&&location.protocol!=='file:')setupUpdates()})();
 
 let swipe;
@@ -262,26 +293,39 @@ app.addEventListener('touchmove', event => {
   swipe.preview.style.transform = `translateX(${swipe.offset + direction * swipe.width}px)`;
 }, {passive: false});
 
+function slideMonth(page, from, to, remove = false) {
+  const motion = animate(page, [
+    {transform: `translateX(${from}px)`},
+    {transform: `translateX(${to}px)`}
+  ], {...monthSettle, fill: remove ? 'both' : 'none'});
+  if (!remove) return;
+  if (motion) motion.finished.then(() => page.remove(), () => page.remove());
+  else page.remove();
+}
+
 app.addEventListener('touchend', event => {
   if (!swipe || ![...event.changedTouches].some(touch => touch.identifier === swipe.identifier)) return;
   const {horizontal, offset, width, page, preview, direction} = endSwipe(true);
   if (!horizontal) return;
   if (Math.abs(offset) >= Math.min(72, width * .18)) {
     const step = offset < 0 ? 1 : -1;
-    preview?.remove();
-    selectMonth(shift(month, step), offset + step * width);
+    const height = page.offsetHeight;
+    month = shift(month, step);
+    render();
+    if (reducedMotion.matches) return;
+
+    const outgoing = page;
+    outgoing.classList.add('month-preview');
+    outgoing.inert = true;
+    outgoing.setAttribute('aria-hidden', 'true');
+    outgoing.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    outgoing.style.maxHeight = `${height}px`;
+    app.append(outgoing);
+    slideMonth($('.month-page'), offset + step * width, 0);
+    slideMonth(outgoing, offset, -step * width, true);
   } else {
-    animate(page, [{transform: `translateX(${offset}px)`}, {transform: 'none'}]);
-    if (preview) {
-      const position = direction * width;
-      preview.style.transform = `translateX(${position}px)`;
-      const exit = animate(preview, [
-        {transform: `translateX(${position + offset}px)`},
-        {transform: `translateX(${position}px)`}
-      ]);
-      if (exit) exit.finished.then(() => preview.remove(), () => preview.remove());
-      else preview.remove();
-    }
+    slideMonth(page, offset, 0);
+    if (preview) slideMonth(preview, offset + direction * width, direction * width, true);
   }
 }, {passive: true});
 app.addEventListener('touchcancel', endSwipe, {passive: true});
