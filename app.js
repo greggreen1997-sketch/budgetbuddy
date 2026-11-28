@@ -3,12 +3,12 @@ const $=s=>document.querySelector(s), app=$('#app'), modal=$('#modal'), form=$('
 const pounds = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP'});
 const money = n => pounds.format(n / 100);
 const figure = n => `<span class="figure">${money(n)}</span>`;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const monthSettle = {duration: 340, easing: 'cubic-bezier(.22,.68,.3,1)'};
 const settle = {duration: 210, easing: 'cubic-bezier(.2,.75,.25,1)'};
 
 function animate(element, frames, timing = settle) {
-  if (!reducedMotion.matches) return element?.animate?.(frames, timing);
+  if (!reducedMotion()) return element?.animate?.(frames, timing);
 }
 
 function enter(element, x = 0, y = 6) {
@@ -67,7 +67,7 @@ function selectMonth(value) {
   render();
   const picker = $('#monthPicker');
   if (focused) picker?.querySelector('.active').focus({preventScroll: true});
-  if (!picker || reducedMotion.matches) return;
+  if (!picker || reducedMotion()) return;
 
   const timing = {duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)'};
   picker.querySelectorAll('.month').forEach((button, index) => {
@@ -179,7 +179,7 @@ function changed() {
   const bounds = new Map([...previousRows].map(([key, el]) => [key, el.getBoundingClientRect()]));
   save();
   render();
-  if (reducedMotion.matches) return;
+  if (reducedMotion()) return;
 
   const currentRows = new Map(rows());
   for (const [key, el] of currentRows) {
@@ -267,7 +267,7 @@ app.addEventListener('touchmove', event => {
   }
   event.preventDefault();
   swipe.offset = Math.max(-swipe.width, Math.min(swipe.width, dx));
-  if (reducedMotion.matches) return;
+  if (reducedMotion()) return;
 
   const direction = dx < 0 ? 1 : -1;
   if (direction !== swipe.direction) {
@@ -312,7 +312,7 @@ app.addEventListener('touchend', event => {
     const height = page.offsetHeight;
     month = shift(month, step);
     render();
-    if (reducedMotion.matches) return;
+    if (reducedMotion()) return;
 
     const outgoing = page;
     outgoing.classList.add('month-preview');
@@ -388,7 +388,7 @@ function beginCardDrag(event) {
       neighbours.forEach((card, i) => {
         card.getAnimations().forEach(animation => animation.cancel());
         const delta = before[i] - card.getBoundingClientRect().top;
-        if (delta && !reducedMotion.matches) {
+        if (delta && !reducedMotion()) {
           card.animate([{transform: `translateY(${delta}px)`}, {transform: 'none'}],
             {duration: 180, easing: 'ease-out'});
         }
@@ -428,7 +428,7 @@ function beginCardDrag(event) {
     preview.remove();
     row.classList.remove('drag-placeholder');
     const to = row.getBoundingClientRect();
-    if (!reducedMotion.matches) {
+    if (!reducedMotion()) {
       row.animate([
         {transform: `translate(${from.left-to.left}px,${from.top-to.top}px) scale(1.02)`},
         {transform: 'none'}
