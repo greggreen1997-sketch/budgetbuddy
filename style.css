@@ -104,3 +104,9 @@ main {
 @media (prefers-reduced-motion: reduce) {
   #toast { transform: translate(-50%, 0); }
 }
+
+/* Keep short Home Screen tabs in the same document scrolling layout as Overview. */
+.standalone main {
+  min-height: calc(100vh + env(safe-area-inset-bottom, 0px) + 1px);
+  min-height: calc(100lvh + env(safe-area-inset-bottom, 0px) + 1px);
+}
