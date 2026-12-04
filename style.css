@@ -110,3 +110,62 @@ main {
   min-height: calc(100vh + env(safe-area-inset-bottom, 0px) + 1px);
   min-height: calc(100lvh + env(safe-area-inset-bottom, 0px) + 1px);
 }
+
+/* v1.5: restrained blue, solid financial surfaces, floating navigation. */
+:root {
+  --bg:#0e1724; --panel:#192637; --line:#2b3b50; --text:#f3f6fb;
+  --muted:#a8b8cb; --green:#78b6ff; --red:#ff9297;
+  --action:#1768c9; --action-text:#fff; --selected:#274769;
+  --nav-surface:rgba(26,39,56,.96); --nav-border:#43546a;
+  --good:#76d5b0; --warn:#f2c16d; --bad:#ff9297;
+}
+:root[data-theme=light] {
+  --bg:#edf1f6; --panel:#fff; --line:#dbe3ed; --text:#18263a;
+  --muted:#53677d; --green:#125fb8; --red:#b42335;
+  --action:#1768c9; --action-text:#fff; --selected:#deebfb;
+  --nav-surface:rgba(255,255,255,.96); --nav-border:#d5dfed;
+  --good:#14785c; --warn:#98600c; --bad:#b42335;
+}
+.summary {background:var(--panel)}
+.balance {color:var(--text)}
+.balance.negative {color:var(--red)}
+.primary, .seg .active, .themebuttons .selected,
+:root[data-theme=light] .primary, :root[data-theme=light] .seg .active {
+  background:var(--action);color:var(--action-text);
+}
+.month.active {color:var(--green)}
+main {padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+#nav {
+  position:fixed; left:max(12px,env(safe-area-inset-left,0px)); right:max(12px,env(safe-area-inset-right,0px));
+  bottom:calc(8px + env(safe-area-inset-bottom,0px));
+  width:auto;max-width:520px;margin-inline:auto;
+  padding:5px;gap:3px;border:1px solid var(--nav-border);
+  border-radius:32px;background:var(--nav-surface);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  box-shadow:0 8px 26px #0003, inset 0 1px 0 #ffffff12;
+}
+#nav button {position:relative;flex:1;min-width:0;width:auto;max-width:none;border-radius:26px;min-height:54px;padding:7px 2px 5px}
+#nav button.active {background:var(--selected);color:var(--green);font-weight:650}
+#nav svg {margin-bottom:3px}
+#toast {bottom:calc(88px + env(safe-area-inset-bottom,0px));box-shadow:0 5px 20px #0003}
+#toast.visible:has(.undo-button) {pointer-events:auto;display:flex;align-items:center;gap:12px}
+.undo-button {color:var(--green);font-weight:700;padding:0 8px;min-height:44px}
+#toast:has(.undo-button) {padding-block:4px}
+.backup-dot {position:absolute;width:7px;height:7px;border-radius:50%;background:var(--bad);top:6px;right:calc(50% - 17px)}
+.backup-health .glyph,.backup-health strong {color:var(--good)}
+.backup-health.recommended .glyph,.backup-health.recommended strong {color:var(--warn)}
+.backup-health.overdue .glyph,.backup-health.overdue strong {color:var(--bad)}
+.themebuttons {flex-wrap:wrap;justify-content:flex-end}
+.themebuttons button {padding-inline:10px}
+.suggestions {border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:8px}
+.suggestions[hidden],#endDateField[hidden] {display:none}
+.suggestion {display:block;width:100%;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--green);overflow-wrap:anywhere}
+.suggestion:last-child {border-bottom:0}
+.salary-copy {color:var(--green);text-align:left}
+input[type=month] {min-width:0}
+@media (prefers-reduced-transparency:reduce) {
+  #nav {background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #nav button {transition:background-color 180ms ease,color 180ms ease,scale 130ms ease-out}
+}
