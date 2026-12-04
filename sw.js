@@ -1,4 +1,4 @@
-const CACHE='budgetbuddy-v1.5.1-icons2';const FILES=['./','./index.html','./style.css?v=1.5.1','./app.js?v=1.5.1','./manifest.webmanifest','./icon-dark-192.png','./icon-dark-512.png','./icon-light-192.png','./icon-light-512.png'];
+const CACHE='budgetbuddy-v1.5.2';const FILES=['./','./index.html','./style.css?v=1.5.2','./app.js?v=1.5.2','./manifest.webmanifest','./wallet-v152-dark-180.png','./wallet-v152-dark-192.png','./wallet-v152-dark-512.png','./wallet-v152-light-192.png','./wallet-v152-light-512.png'];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(x=>new Request(x,{cache:'reload'})));await self.skipWaiting()})()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith('budgetbuddy-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
 self.addEventListener('message',e=>{if(e.data==='ACTIVATE')self.skipWaiting()});
