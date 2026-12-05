@@ -1,6 +1,13 @@
 {
-  "version": "1.9",
+  "version": "1.9.1",
   "releases": [
+    {
+      "version": "1.9.1",
+      "notes": [
+        "Fixed bill and allocation rows displaying raw code instead of the chevron icon.",
+        "Restored normal row spacing. No changes to financial calculations or saved data."
+      ]
+    },
     {
       "version": "1.9",
       "notes": [
