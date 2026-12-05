@@ -342,3 +342,16 @@ body:has(#updateBanner:not([hidden])) main{--page-top:12px;padding-top:var(--pag
 #nav button{z-index:1;background:transparent}#nav button.active{animation:none;background:transparent}
 @media(prefers-reduced-motion:no-preference){#nav::before{transition:transform var(--motion-tab) cubic-bezier(.2,.75,.25,1),width var(--motion-tab) cubic-bezier(.2,.75,.25,1)}}
 .dashboard-section :focus-visible,.category-row:focus-visible{outline-offset:-3px}
+
+/* 2.0.1: keep scrolling content visually separate from floating navigation. */
+body:not(.settings-open)::after{
+  content:"";position:fixed;inset:auto 0 0;
+  height:calc(104px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to bottom,transparent 0%,var(--bg) 42%,var(--bg) 100%);
+  pointer-events:none;z-index:4;
+}
+body:not(.settings-open) main{padding-bottom:calc(124px + env(safe-area-inset-bottom,0px));}
+html{scroll-padding-bottom:calc(124px + env(safe-area-inset-bottom,0px));}
+@media(prefers-reduced-transparency:reduce){
+  body:not(.settings-open)::after{height:calc(72px + env(safe-area-inset-bottom,0px));background:var(--bg);}
+}

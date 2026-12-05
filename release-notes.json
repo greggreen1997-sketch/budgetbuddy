@@ -1,6 +1,15 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "releases": [
+    {
+      "version": "2.0.1",
+      "notes": [
+        "Removed duplicate Add bill buttons from Overview and Bills. Use Add recurring bill or Add one-off bill inside the Bills page sections.",
+        "Bill forms now use the type selected by the section button, without a redundant Bill type selector. Savings and investment frequency selection is unchanged.",
+        "Added a subtle bottom fade behind the floating navigation, with clear scrolling space and an opaque fallback for reduced transparency. The top status bar stays unchanged.",
+        "No changes to financial calculations or saved budget records."
+      ]
+    },
     {
       "version": "2.0.0",
       "notes": [
