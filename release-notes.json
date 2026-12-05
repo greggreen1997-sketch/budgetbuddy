@@ -1,6 +1,15 @@
 {
-  "version": "1.8",
+  "version": "1.8.1",
   "releases": [
+    {
+      "version": "1.8.1",
+      "notes": [
+        "Manrope is now bundled locally for consistent typography, including offline use.",
+        "Refined rounded outline icons across the budget and Settings screens.",
+        "Improved visual motion and reduced-motion support.",
+        "No changes to financial calculations or stored budget data."
+      ]
+    },
     {
       "version": "1.8",
       "notes": [
