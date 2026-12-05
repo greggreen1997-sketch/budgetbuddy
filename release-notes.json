@@ -1,0 +1,32 @@
+{
+  "version": "1.8",
+  "releases": [
+    {
+      "version": "1.8",
+      "notes": [
+        "In-app update availability notifications and Settings indicator.",
+        "Choose when to install an update, with an optional backup reminder.",
+        "Release notes and installation confirmation."
+      ]
+    },
+    {
+      "version": "1.7",
+      "notes": [
+        "GMG Solutions house style and company logo in Settings."
+      ]
+    },
+    {
+      "version": "1.6",
+      "notes": [
+        "Optional automatic rollover and everyday spending.",
+        "Balance reconciliation and removable recurring bill end dates."
+      ]
+    },
+    {
+      "version": "1.5.2",
+      "notes": [
+        "Sharper vector-based app icon."
+      ]
+    }
+  ]
+}
