@@ -229,3 +229,6 @@ dialog{border-radius:var(--radius-xl);background:var(--panel)}
 }
 
 .gmg-footer{display:flex;flex-direction:column;align-items:center;gap:4px;margin:28px 0 8px;text-align:center;color:var(--muted);font-size:12px;font-weight:400}.gmg-footer img{display:block;width:128px;height:auto;max-width:100%;border-radius:var(--radius-md)}
+
+/* GMG v1.8 update interface */
+#updateBanner{max-width:528px;margin:calc(12px + env(safe-area-inset-top,0px)) auto 0;padding:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--green);border-radius:var(--radius-lg);width:calc(100% - 32px)}#updateBanner[hidden]{display:none}#updateBanner div{flex:1;min-width:120px}#updateBanner small{display:block;margin-top:4px}#updateBanner button{min-height:44px;padding:8px 12px}.update-dot{position:absolute;top:6px;left:calc(50% - 19px);width:7px;height:7px;border-radius:var(--radius-full);background:var(--green)}#updateDialog h3{font-size:16px;color:var(--green);margin:18px 0 8px}#updateDialog li{margin:8px 0;line-height:1.5}#updateDialog ul{padding-left:20px}#updateDialog button{min-height:48px}
