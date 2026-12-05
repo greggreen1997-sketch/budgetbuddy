@@ -238,3 +238,16 @@ dialog{border-radius:var(--radius-xl);background:var(--panel)}
 .ui-icon{display:inline-block;vertical-align:middle;flex:none;max-width:100%;stroke-width:var(--icon-stroke)}.glyph,.chev{display:inline-flex;align-items:center;justify-content:center;flex:none}.glyph{color:var(--green)}.chev{color:var(--muted)}.primary .ui-icon,.secondary .ui-icon{margin-right:4px}.grip,.move{display:inline-flex;align-items:center;justify-content:center}.primary,.secondary{font-weight:600}
 @media(prefers-reduced-motion:no-preference){#nav button.active{animation:gmg-tab-selected var(--motion-tab) ease-out}@keyframes gmg-tab-selected{from{background-color:transparent}to{background-color:var(--selected)}}.month.active::after{transition:background-color var(--motion-select) ease}.toggle:after{transition:transform var(--motion-select) ease}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* GMG v1.9 optional features and iOS notification safe area */
+#updateBanner{margin-top:0;max-width:528px}
+body:has(#updateBanner:not([hidden])){padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+body:has(#updateBanner:not([hidden])) main{padding-top:16px}
+.privacy-toolbar{display:flex;justify-content:flex-end;margin:0 0 6px}.privacy-button{min-height:44px;font-size:13px;padding:8px 12px}
+.paid-toggle{display:flex;align-items:center;justify-content:center;width:48px;min-height:48px;flex:none;padding:4px;color:var(--muted)}
+.paid-box{width:24px;height:24px;border:1px solid var(--muted);border-radius:var(--radius-sm);display:grid;place-items:center}
+.paid-toggle.is-paid .paid-box{background:var(--good);border-color:var(--good);color:var(--gmg-black)}
+.payment-status.is-paid{color:var(--good)}
+.payment-summary{padding:10px 14px;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.payment-summary small{color:var(--muted)}
+@media(prefers-reduced-motion:no-preference){.paid-box{transition:background-color var(--motion-select) ease,color var(--motion-select) ease,border-color var(--motion-select) ease}}
