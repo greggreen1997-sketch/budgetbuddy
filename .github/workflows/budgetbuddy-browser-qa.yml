@@ -1,0 +1,26 @@
+name: Isolated BudgetBuddy 2.0 browser QA
+on:
+  push:
+    branches: [v2.0-browser-qa]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compatibility regression tests
+        run: node tests/regression.cjs
+      - name: Install isolated browser test dependency
+        run: npm install --no-save --package-lock=false playwright@1.51.1
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Test with synthetic local budgets
+        run: node tests/browser-smoke.cjs
