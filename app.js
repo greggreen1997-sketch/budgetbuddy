@@ -22,7 +22,7 @@ function enter(element, x = 0, y = 6) {
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-const shift=(m,n)=>{let [y,k]=m.split('-').map(Number);return key(new Date(y,k-1+n,1))};
+const shift=(m,n)=>{let [y,k]=m.split('-').map(Number);const d=new Date(2000,0,1);d.setFullYear(y,k-1+n,1);return String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const monthName=(m,short=false)=>new Date(m+'-01T12:00:00').toLocaleDateString('en-GB',{month:short?'short':'long',year:'numeric'});
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const fresh=()=>({version:1,months:{},series:[],lastBackup:null});
