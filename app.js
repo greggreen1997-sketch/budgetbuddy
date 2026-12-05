@@ -7,8 +7,8 @@ const pounds = new Intl.NumberFormat('en-GB', {style: 'currency', currency: 'GBP
 const money = n => pounds.format(n / 100);
 const figure = n => `<span class="figure">${money(n)}</span>`;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const monthSettle = {duration: 340, easing: 'cubic-bezier(.22,.68,.3,1)'};
-const settle = {duration: 210, easing: 'cubic-bezier(.2,.75,.25,1)'};
+const monthSettle = {duration: 280, easing: 'cubic-bezier(.22,.68,.3,1)'};
+const settle = {duration: 300, easing: 'cubic-bezier(.2,.75,.25,1)'};
 
 function animate(element, frames, timing = settle) {
   if (!reducedMotion()) return element?.animate?.(frames, timing);
@@ -60,7 +60,7 @@ function rolloverValue(m){const c=data.months[m];const start=data.autoRolloverFr
   }return 0}
 function autoFor(m){const c=data.months[m];return !!data.autoRolloverFrom&&m>data.autoRolloverFrom&&c?.rolloverOverride!==true&&(c?.rolloverOverride===false||!c?.rollover)}
 function totals(){let c=current(),r=recurring().reduce((a,b)=>a+b.amount,0),o=ordinaryOneoffs().reduce((a,b)=>a+b.amount,0),i=c.salary+rolloverValue(month)+c.extra,s=allocations("savings").reduce((a,b)=>a+b.amount,0),v=allocations("investments").reduce((a,b)=>a+b.amount,0);return {r,o,i,s,v,left:i-r-o-s-v-spendTotal(month)}}
-const icons={overview:'<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/>',bills:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',savings:'<path d="M3 11h2l2-4h9l3 3h2v6h-3l-1 4h-3v-3H9v3H6l-1-4H3z"/><path d="M10 4h5M15 10h.01"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3 4 0 1 3 3 1 3 3-2 3 1 3-3 3-3-1-2 3-3-2-3 1-3-3 1-3-2-3 3-3 3 1z"/>'};
+const icons={overview:'<path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/>',bills:'<path d="M4 3h16v18l-4-2-4 2-4-2-4 2z"/><path d="M8 8h8M8 12h8M8 16h4"/>',savings:'<path d="M19 5c-1.5 0-2.8 1.4-3 2-1.2-.7-2.5-1-4-1-4.4 0-8 3-8 7v2H2v3h3l1 3h3v-3h6v3h3l1-4c1.5-1 2-2.5 2-4V8l-2-1z"/><path d="M9 10h4"/><path d="M16 12h.01"/>',settings:'<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.54V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15 1.7 1.7 0 0 0 3.06 14H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.54V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.54 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15z"/>'};
 function monthbar() {
   const months = [-1, 0, 1].map(slot => {
     const value = shift(month, slot);
@@ -84,7 +84,7 @@ function selectMonth(value) {
   if (focused) picker?.querySelector('.active').focus({preventScroll: true});
   if (!picker || reducedMotion()) return;
 
-  const timing = {duration: 260, easing: 'cubic-bezier(.2,.75,.25,1)'};
+  const timing = {duration: 280, easing: 'cubic-bezier(.2,.75,.25,1)'};
   picker.querySelectorAll('.month').forEach((button, index) => {
     const slot = index - 1;
     const oldSlot = slot + direction;
@@ -169,8 +169,8 @@ function backupHealthCard(){const h=backupHealth();return '<div class="row backu
 const systemTheme=matchMedia('(prefers-color-scheme: dark)');
 function effectiveTheme(){return data.theme==='system'?(systemTheme.matches?'dark':'light'):data.theme==='light'?'light':'dark'}
 systemTheme.addEventListener?.('change',()=>{if(ready&&data.theme==='system'){applyAppearance()}});
-function applyAppearance(){const t=effectiveTheme();document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#edf1f6':'#0e1724'}
-function settings(){return `<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div><span id="saveStatus" class="status" role="status"></span></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel">${backupHealthCard()}<button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">BUDGET PREFERENCES</div><section class="panel"><button class="row setting" data-act="autorollover" role="switch" aria-checked="${!!data.autoRolloverFrom}"><span class="label"><strong>Automatic rollover</strong><small>Carry remaining balance into the next month</small></span><span class="toggle ${data.autoRolloverFrom?'on':''}" aria-hidden="true"></span></button><button class="row setting" data-act="trackspending" role="switch" aria-checked="${!!data.trackSpending}"><span class="label"><strong>Everyday spending</strong><small>Record purchases and reconcile your balance</small></span><span class="toggle ${data.trackSpending?'on':''}" aria-hidden="true"></span></button></section><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${!data.theme||data.theme==='dark'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button><button data-act="theme" data-value="system" class="${data.theme==='system'?'selected':''}">System</button></div></div><div class="row"><span>Version</span><small>1.6</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p>`}
+function applyAppearance(){const t=effectiveTheme();document.documentElement.dataset.theme=t;document.querySelector('meta[name=theme-color]').content=t==='light'?'#F5F5F5':'#090909'}
+function settings(){return `<section class="panel"><div class="row"><span class="glyph">✓</span><div class="label"><strong>Local storage</strong><small>Private data stored on this device</small></div><span id="saveStatus" class="status" role="status"></span></div></section><div class="sectionlabel">DATA & BACKUP</div><section class="panel">${backupHealthCard()}<button class="row setting" data-act="backup"><span class="glyph">↓</span><span class="label"><strong>Back up to Files</strong><small>Save your complete budget to iCloud Drive</small></span>›</button><button class="row setting" data-act="restore"><span class="glyph">↑</span><span class="label"><strong>Restore from backup</strong><small>Import a previously exported JSON file</small></span>›</button><div class="row"><span class="label muted">Last backup prepared</span><small>${data.lastBackup?esc(new Date(data.lastBackup).toLocaleDateString('en-GB')):'Never'}</small></div></section><p class="note">Your iPhone may clear website data in some circumstances. Keep a separate backup in Files. ${!data.lastBackup||Date.now()-Date.parse(data.lastBackup)>30*86400000?'A backup is recommended now.':''}</p><div class="sectionlabel">BUDGET PREFERENCES</div><section class="panel"><button class="row setting" data-act="autorollover" role="switch" aria-checked="${!!data.autoRolloverFrom}"><span class="label"><strong>Automatic rollover</strong><small>Carry remaining balance into the next month</small></span><span class="toggle ${data.autoRolloverFrom?'on':''}" aria-hidden="true"></span></button><button class="row setting" data-act="trackspending" role="switch" aria-checked="${!!data.trackSpending}"><span class="label"><strong>Everyday spending</strong><small>Record purchases and reconcile your balance</small></span><span class="toggle ${data.trackSpending?'on':''}" aria-hidden="true"></span></button></section><div class="sectionlabel">ABOUT</div><section class="panel"><div class="row"><span>Appearance</span><div class="themebuttons"><button data-act="theme" data-value="dark" class="${!data.theme||data.theme==='dark'?'selected':''}">Dark</button><button data-act="theme" data-value="light" class="${data.theme==='light'?'selected':''}">Light</button><button data-act="theme" data-value="system" class="${data.theme==='system'?'selected':''}">System</button></div></div><div class="row"><span>Version</span><small>1.7</small></div><button class="row setting" data-act="update"><span class="label">Check for updates</span>›</button></section><p class="note">No account, cloud database or bank connection. To install on iPhone, open the hosted app in Safari, tap Share, then Add to Home Screen.</p><footer class="gmg-footer"><span>Developed by</span><img src="gmg-settings-logo.webp" width="128" height="128" alt="GMG Solutions"></footer>`}
 function monthContent() {
   return tab === 'overview' ? overview() : tab === 'bills' ? bills() : savings();
 }
@@ -437,7 +437,7 @@ function beginCardDrag(event) {
         const delta = before[i] - card.getBoundingClientRect().top;
         if (delta && !reducedMotion()) {
           card.animate([{transform: `translateY(${delta}px)`}, {transform: 'none'}],
-            {duration: 180, easing: 'ease-out'});
+            {duration: 250, easing: 'ease-out'});
         }
       });
     }
@@ -479,7 +479,7 @@ function beginCardDrag(event) {
       row.animate([
         {transform: `translate(${from.left-to.left}px,${from.top-to.top}px) scale(1.02)`},
         {transform: 'none'}
-      ], {duration: 200, easing: 'ease-out'});
+      ], {duration: 250, easing: 'ease-out'});
     }
   }
 

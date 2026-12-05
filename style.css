@@ -171,3 +171,61 @@ input[type=month] {min-width:0}
 }
 
 .toggle{width:44px;height:26px;border-radius:20px;background:#64748b;position:relative;flex:none}.toggle:after{content:'';position:absolute;width:20px;height:20px;top:3px;left:3px;border-radius:50%;background:white;transition:transform .18s}.toggle.on{background:#277bdf}.toggle.on:after{transform:translateX(18px)}.spend-actions{display:flex;gap:8px;margin:8px 0 16px}.spend-actions>*{flex:1}#hasEnd{width:auto;accent-color:#277bdf;margin-right:8px}#endDateField [hidden]{display:none!important}
+
+/* GMG Solutions Brand & Design Standards v1.0 — 2026-12-05.
+   Light appearance: interim neutral palette, not an approved brand palette. */
+:root{
+ --gmg-blue:#38BDF8;--gmg-black:#090909;--gmg-charcoal:#191919;--gmg-graphite:#282828;
+ --gmg-steel:#383838;--gmg-silver:#B0B0B0;--gmg-white:#FFFFFF;
+ --font-ui:"Manrope",system-ui,sans-serif;
+ --radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:24px;--radius-full:9999px;
+ --icon-stroke:2px;--motion-press:150ms;--motion-select:200ms;--motion-expand:250ms;
+ --motion-swipe:280ms;--motion-page:300ms;--motion-modal:300ms;--motion-reorder:250ms;--motion-tab:280ms;
+ --bg:var(--gmg-black);--panel:var(--gmg-charcoal);--nested:var(--gmg-graphite);
+ --line:var(--gmg-steel);--text:var(--gmg-white);--muted:var(--gmg-silver);
+ --green:var(--gmg-blue);--action:var(--gmg-blue);--action-text:var(--gmg-black);
+ --selected:var(--gmg-graphite);--nav-surface:rgba(25,25,25,.96);--nav-border:var(--gmg-steel);
+ font-family:var(--font-ui);font-weight:400;
+}
+:root[data-theme=light]{
+ --bg:#F5F5F5;--panel:#FFFFFF;--nested:#EEEEEE;--line:#D0D0D0;
+ --text:#191919;--muted:#595959;--green:#036B95;--action:var(--gmg-blue);
+ --action-text:var(--gmg-black);--selected:#EEEEEE;--nav-surface:rgba(255,255,255,.96);--nav-border:#D0D0D0;
+}
+h1,.month.active,.balance,strong,.figure{font-weight:700}
+h2,button,.sectionlabel{font-weight:600}
+small,.note,.muted,.year{font-weight:400}
+.heading h2{color:var(--green)}
+.panel{border-radius:var(--radius-lg);background:var(--panel)}
+.summary{background:var(--panel)}
+.balance{color:var(--green);overflow-wrap:anywhere}
+.balance.negative{color:var(--red)}
+.totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+.totals strong{overflow-wrap:anywhere}
+.primary,.secondary,.seg,.suggestions,.billcard.drag-preview,.deleted-row,#toast{border-radius:var(--radius-md)}
+.primary,.seg .active,.themebuttons .selected,:root[data-theme=light] .primary,:root[data-theme=light] .seg .active{background:var(--action);color:var(--action-text);font-weight:600}
+.secondary{background:var(--nested)}
+.seg button,.themebuttons button{border-radius:var(--radius-sm)}
+input:not([type=file]),select{background:var(--nested);border-color:var(--line);border-radius:var(--radius-md)}
+input[type=checkbox],#hasEnd{width:auto;min-height:auto;accent-color:var(--green)}
+dialog{border-radius:var(--radius-xl);background:var(--panel)}
+#nav,#nav button,.toggle{border-radius:var(--radius-full)}
+#nav{box-shadow:none}
+#nav button.active{color:var(--green);background:var(--selected);font-weight:600}
+#nav svg{width:24px;height:24px;stroke-width:var(--icon-stroke)}
+.toggle{background:var(--line);border:1px solid var(--muted)}
+.toggle.on{background:var(--gmg-blue);border-color:var(--gmg-blue)}
+.toggle:after{top:2px;left:2px;transition:transform var(--motion-select) ease}
+.toggle.on:after{background:var(--gmg-black)}
+.billcard.drag-preview,#toast{box-shadow:none}
+.row .amount{max-width:50%;overflow-wrap:anywhere;white-space:normal;text-align:right}
+@media(prefers-reduced-motion:no-preference){
+ button,#nav button{transition:scale var(--motion-press) ease-out,color var(--motion-select) ease,background-color var(--motion-select) ease}
+ dialog{transition:opacity var(--motion-modal) ease,translate var(--motion-modal) ease,display var(--motion-modal) allow-discrete,overlay var(--motion-modal) allow-discrete}
+ dialog::backdrop{transition:background-color var(--motion-modal) ease}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+.gmg-footer{display:flex;flex-direction:column;align-items:center;gap:4px;margin:28px 0 8px;text-align:center;color:var(--muted);font-size:12px;font-weight:400}.gmg-footer img{display:block;width:128px;height:auto;max-width:100%;border-radius:var(--radius-md)}
