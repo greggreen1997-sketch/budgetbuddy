@@ -227,3 +227,5 @@ dialog{border-radius:var(--radius-xl);background:var(--panel)}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+.gmg-footer{display:flex;flex-direction:column;align-items:center;gap:4px;margin:28px 0 8px;text-align:center;color:var(--muted);font-size:12px;font-weight:400}.gmg-footer img{display:block;width:128px;height:auto;max-width:100%;border-radius:var(--radius-md)}
