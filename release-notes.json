@@ -1,6 +1,18 @@
 {
-  "version": "1.9.1",
+  "version": "2.0.0",
   "releases": [
+    {
+      "version": "2.0.0",
+      "notes": [
+        "Redesigned navigation: Settings moves to a top-right cog; optional Spending tab appears only with Everyday Spending enabled.",
+        "Overview keeps the main balance fixed and shows a compact spending shortcut; financial sections can expand, collapse and be reordered.",
+        "Bills and Savings & Investments now use the same expandable cards, with individual and section reordering.",
+        "Spending has a dedicated page, automatic categorisation support, custom categories, blue category bars, percentage breakdowns and filterable transactions. Reconciliation adjustments are separate from purchase statistics.",
+        "Settings has a dedicated screen with budget preferences, appearance and layout, backups and release information.",
+        "Refined GMG typography, controls, safe-area layout, motion and privacy controls.",
+        "Existing financial calculations, local database and backup format are retained. Back up to Files before upgrading."
+      ]
+    },
     {
       "version": "1.9.1",
       "notes": [
