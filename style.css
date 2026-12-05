@@ -335,3 +335,10 @@ body:has(#updateBanner:not([hidden])) main{--page-top:12px;padding-top:var(--pag
 .gmg-footer img{object-fit:contain;max-width:128px}
 @media(max-width:360px){.section-title{font-size:14px}.section-toggle strong{font-size:14px}.row{padding:10px}.row .glyph{width:20px}.paid-toggle{width:44px}.billcard .row{gap:6px}.section-header>.move{min-width:24px}.section-header:has(.layout-grip) .section-toggle strong{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.section-content{transition:grid-template-rows var(--motion-expand) cubic-bezier(.2,.75,.25,1),visibility var(--motion-expand) allow-discrete}.dashboard-section.collapsed .section-content{transition-behavior:allow-discrete}.category-row{transition:background-color var(--motion-select) ease}.settings-cog,.privacy-button{transition:color var(--motion-select) ease,scale var(--motion-press) ease}}
+
+/* GMG 280ms sliding tab selection, using the same pill geometry for three or four tabs. */
+#nav{--nav-count:3;--nav-index:0}
+#nav::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px - (var(--nav-count) - 1) * 4px) / var(--nav-count));transform:translateX(calc(var(--nav-index) * (100% + 4px)));background:var(--selected);border-radius:var(--radius-full);pointer-events:none}
+#nav button{z-index:1;background:transparent}#nav button.active{animation:none;background:transparent}
+@media(prefers-reduced-motion:no-preference){#nav::before{transition:transform var(--motion-tab) cubic-bezier(.2,.75,.25,1),width var(--motion-tab) cubic-bezier(.2,.75,.25,1)}}
+.dashboard-section :focus-visible,.category-row:focus-visible{outline-offset:-3px}
