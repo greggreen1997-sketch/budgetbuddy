@@ -1,6 +1,15 @@
 {
-  "version": "1.8.1",
+  "version": "1.9",
   "releases": [
+    {
+      "version": "1.9",
+      "notes": [
+        "Update notifications have more clearance from the iPhone status bar.",
+        "Optional privacy mode hides monetary values with a quick visibility control.",
+        "Optional monthly bill payment tracking, without changing budget calculations.",
+        "Optional everyday spending categories and monthly category totals."
+      ]
+    },
     {
       "version": "1.8.1",
       "notes": [
