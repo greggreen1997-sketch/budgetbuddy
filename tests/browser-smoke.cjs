@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process');
 const {chromium,webkit}=require('playwright');
 const root=path.join(__dirname,'..');process.chdir(root);
-const oldCommit='feb75a733c829f6ba0cc29b7185b3f230fcd872d',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
+const oldCommit='482162333eebbc25d9ce312ed4f6de428760cbb0',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
 const old=Object.fromEntries(shell.map(p=>[p,cp.execFileSync('git',['show',oldCommit+':'+p])]));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png'};
 let mode='old';
@@ -52,9 +52,9 @@ async function ui(page){
      await balance(page,'£1,210.00');await readySW(page);assert.deepEqual(await read(page),fixture);
      mode='new';await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update()});
      await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
-     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.0.1',{exact:true}).waitFor();
-     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await button(page,'opensettings').waitFor({timeout:30000});
-     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 1.9.1 → 2.0 update with unchanged IndexedDB');
+     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.0.2',{exact:true}).waitFor();
+     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('app.js?v=2.0.2')),{},{timeout:30000});await button(page,'opensettings').waitFor({timeout:30000});
+     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 2.0.1 → 2.0.2 update with unchanged IndexedDB');
     }
     await ui(page);assert.deepEqual(errors,[]);console.log('PASS '+name+' navigation, sections, payment, spending, privacy, persistence and responsive layouts');
     if(name==='Chromium'){await readySW(page);await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();await balance(page,'£••••••');console.log('PASS Chromium offline reload from 2.0 cache');await context.setOffline(false)}
