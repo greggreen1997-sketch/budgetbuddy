@@ -1,6 +1,14 @@
 {
-  "version": "2.0.1",
+  "version": "2.0.2",
   "releases": [
+    {
+      "version": "2.0.2",
+      "notes": [
+        "Update notifications and the Settings indicator now appear only for a verified newer version.",
+        "Duplicate, older and unverified service worker versions no longer offer an update. Version checks are repeated before installation.",
+        "No changes to financial calculations, storage or the budgeting interface."
+      ]
+    },
     {
       "version": "2.0.1",
       "notes": [
