@@ -1,6 +1,15 @@
 {
-  "version": "2.0.3",
+  "version": "2.1.0",
   "releases": [
+    {
+      "version": "2.1.0",
+      "notes": [
+        "Choose Monthly or Weekly pay frequency in Settings. Weekly mode adds a weekday payday, automatic four- or five-payday months, expected wages and individual receipt confirmations.",
+        "Weekly Overview shows projected monthly balance and a conservative spending allowance from confirmed income, opening funds and dated commitments, including early next-month bills. Missing dates prevent an allowance from being shown.",
+        "Bills and allocations need dates in weekly mode, with date-completeness notices and direct edit links. Monthly mode remains unchanged.",
+        "Monthly salary records, bill history and stored data are preserved; weekly plans are stored separately."
+      ]
+    },
     {
       "version": "2.0.3",
       "notes": [

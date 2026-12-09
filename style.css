@@ -373,3 +373,24 @@ small,.note,.muted,.month-top .year,.gmg-footer{font-weight:var(--font-weight-bo
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important}
 }
+
+/* GMG 2.1 weekly mode: existing palette, radii, type and motion tokens. */
+.pay-preferences{border-bottom:1px solid var(--line)}
+.weekly-panel-head{padding:var(--space-5)}
+.weekly-planner .weekly-balance{color:var(--green);font-size:clamp(28px,8vw,36px);font-weight:var(--font-weight-title);margin:6px 0 12px;overflow-wrap:anywhere}
+.weekly-unavailable{color:var(--text);margin:8px 0;font-weight:var(--font-weight-heading)}
+.weekly-warning{color:var(--warn);font-size:13px;line-height:1.5}
+.weekly-warning .ui-icon{margin-right:4px}
+.weekly-review-body,.weekly-caption{padding:12px 14px}
+.weekly-caption{background:var(--nested);display:flex;flex-direction:column;gap:4px}
+.weekly-caption strong{font-weight:var(--font-weight-heading)}
+.weekly-review progress{display:block;width:100%;height:8px;border:0;border-radius:var(--radius-full);overflow:hidden;appearance:none;background:var(--nested);accent-color:var(--gmg-blue)}
+.weekly-review progress::-webkit-progress-bar{background:var(--nested)}
+.weekly-review progress::-webkit-progress-value{background:var(--gmg-blue)}
+.weekly-review progress::-moz-progress-bar{background:var(--gmg-blue)}
+.weekly-detail{border-top:1px solid var(--line)}
+.weekly-detail summary{cursor:pointer;min-height:44px;padding:14px;color:var(--green);font-weight:var(--font-weight-heading)}
+.weekly-detail summary:focus-visible{outline:2px solid var(--green);outline-offset:-3px;border-radius:var(--radius-sm)}
+.weekly-due{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.weekly-due span{min-width:0;overflow-wrap:anywhere}.weekly-due small{display:block;margin-top:4px}.weekly-due strong{max-width:50%;overflow-wrap:anywhere;text-align:right}
+.weekly-footnote{padding:0 14px 14px;margin:10px 0 0}
