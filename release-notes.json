@@ -6,7 +6,8 @@
       "notes": [
         "Settings now uses the exact original GMG_Logo_Master.png from GMG Brand Kit v1.0, preserving its aspect ratio, wordmark and original dark background.",
         "Aligned typography weights, icon sizing and shared design tokens with the approved GMG standards. The existing neutral provisional light appearance is unchanged.",
-        "The original logo is bundled for offline use. No changes to budgeting features, calculations, update logic or saved data."
+        "The original logo is bundled for offline use. No changes to budgeting features, calculations, update logic or saved data.",
+        "Settings release notes now show only the installed version, rather than the full release history."
       ]
     },
     {
