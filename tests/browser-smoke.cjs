@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process');
 const {chromium,webkit}=require('playwright');
 const root=path.join(__dirname,'..');process.chdir(root);
-const oldCommit='72a85c88386504d64dd35b19588157caab4dce38',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
+const oldCommit='f9b4ee75bf94026ae500274a2392ad7748e6eac3',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
 const old=Object.fromEntries(shell.map(p=>[p,cp.execFileSync('git',['show',oldCommit+':'+p])]));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png'};
 let mode='old';
@@ -32,6 +32,28 @@ async function verifyBrand(page,theme){
  assert.equal(bytes,'c55116d2bb91f398b5323a8dcd5f512d23287141d6baa088609a0cfd2bfd2715');console.log('PASS GMG master logo integrity and styling '+theme);
 }
 
+
+async function weeklyUI(page){
+ const original=await read(page),today=await page.evaluate(()=>{const d=new Date();return {day:d.getDay(),date:d.toISOString().slice(0,10)}});
+ const submit=async()=>{await page.locator('#form button[type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'})};
+ await click(page,'opensettings');assert.equal(await page.locator('[data-act=payfrequency][data-value=monthly]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-act=paydaychange]').count(),0);
+ await click(page,'payfrequency','[data-value="weekly"]');await page.locator('#modal').getByText('Welcome to weekly budgeting',{exact:true}).waitFor();await page.locator('#payday').selectOption(String(today.day));await submit();assert.equal(await page.locator('[data-act=paydaychange]').count(),1);
+ await click(page,'reviewdates');assert.equal(await page.locator('.weekly-review').count(),1);assert.equal(await page.locator('.weekly-review [data-act=edit]').count(),2);
+ for(const [id,selector,value] of [['rent','#day','1'],['one','#paymentDate',month+'-01']]){await page.locator('.weekly-review [data-id="'+id+'"]').click();assert.equal(await page.locator(selector).getAttribute('required'),'');await page.locator(selector).fill(value);await submit()}
+ assert.equal(await page.locator('.weekly-review').count(),0);await navigate(page,'savings');assert.equal(await page.locator('.weekly-review [data-act=edit]').count(),2);
+ for(const id of ['sav','inv']){await page.locator('.weekly-review [data-id="'+id+'"]').click();await page.locator('#paymentDate').fill(month+'-01');await submit()}
+ assert.equal(await page.locator('.weekly-review').count(),0);await navigate(page,'overview');assert.equal(await page.locator('.weekly-planner').count(),1);assert.ok((await page.locator('.weekly-planner').textContent()).includes('Forecast incomplete'));
+ await click(page,'weeklyamount');await page.locator('#amount').fill('400');await submit();await click(page,'weeklyopening');await page.locator('#amount').fill('3000');await submit();
+ await click(page,'weeklypay','[data-date="'+today.date+'"]');await page.locator('#amount').fill('450');await page.locator('#paystatus').selectOption('received');await submit();
+ assert.equal(await page.locator('.weekly-planner .weekly-balance').count(),1);assert.equal(await page.locator('[data-act=weeklypay][data-date="'+today.date+'"] small').textContent(),'Received');
+ await click(page,'opensettings');await page.waitForFunction(()=>document.querySelector('#saveStatus')?.textContent.includes('Saved on device'));await click(page,'closesettings');
+ let saved=await read(page);assert.equal(saved.months[month].salary,original.months[month].salary);assert.equal(saved.months[month].weeklyPay.received[today.date],45000);assert.equal(saved.months[month].weeklyPay.amount,40000);
+ for(const width of [320,375,430,768]){await page.setViewportSize({width,height:850});for(const tab of ['overview','bills','savings','spending']){if(tab!=='overview'||await page.locator('.weekly-planner').count()===0)await navigate(page,tab);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Weekly '+tab+' at '+width);}}
+ await navigate(page,'overview');await click(page,'opensettings');await click(page,'privacyfeature');await click(page,'closesettings');assert.equal((await page.locator('.weekly-balance').textContent()).trim(),'£••••••');await click(page,'privacyvisibility');
+ await click(page,'opensettings');page.once('dialog',d=>d.accept());await click(page,'payfrequency','[data-value="monthly"]');assert.equal(await page.locator('[data-act=paydaychange]').count(),0);await page.waitForFunction(()=>document.querySelector('#saveStatus')?.textContent.includes('Saved on device'));await click(page,'closesettings');assert.equal(await page.locator('.weekly-planner').count(),0);await balance(page,'£1,210.00');saved=await read(page);assert.equal(saved.months[month].salary,original.months[month].salary);assert.equal(saved.months[month].weeklyPay.received[today.date],45000);
+ console.log('PASS weekly onboarding, missing-date review, required dates, wage confirmation, privacy, responsive layouts and monthly-mode restoration');
+}
+
 async function ui(page){
  await balance(page,'£1,210.00');assert.equal(await page.locator('[data-act=add]').count(),0);assert.equal(await page.locator('#nav button').count(),4);assert.equal(await page.locator('.dashboard-section').count(),4);assert.equal(await page.locator('#app').getByText('Tesco',{exact:true}).count(),0);
  await click(page,'sectiontoggle','[data-id="recurring"]');assert.equal(await button(page,'sectiontoggle','[data-id="recurring"]').getAttribute('aria-expanded'),'false');
@@ -42,7 +64,7 @@ async function ui(page){
  await navigate(page,'spending');await balance(page,'£45.00');assert.equal(await page.locator('.category-track').count(),1);await click(page,'spendfilter','[data-filter="category:Groceries"]');assert.equal(await page.locator('[data-act="spend"][data-id="s2"]').count(),0);await click(page,'spendfilter','[data-filter="category:Groceries"]');
  await click(page,'spend',':not([data-id])');await page.locator('#name').fill('Train fare');await page.locator('#amount').fill('12.50');await page.locator('#newCategory').fill('Travel');await page.locator('#date').fill(month+'-01');await page.locator('#form button[type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});await balance(page,'£57.50');
  await navigate(page,'overview');await balance(page,'£1,197.50');
- await click(page,'opensettings');assert.equal(await page.locator('#nav').isVisible(),false);await verifyBrand(page,'dark');await click(page,'releasehistory');assert.equal(await page.locator('#updateDialog h3').count(),1);assert.equal(await page.locator('#updateDialog h3').textContent(),'Version 2.0.3');assert.ok((await page.locator('#updateDialog').textContent()).includes('only the installed version'));await page.locator('#updateDialog [data-up=close]').click();console.log('PASS Settings release notes show current version only');assert.equal(await page.locator('[data-act=categoryfeature]').count(),0);await click(page,'privacyfeature');await click(page,'closesettings');await balance(page,'£••••••');await click(page,'privacyvisibility');await balance(page,'£1,197.50');
+ await click(page,'opensettings');assert.equal(await page.locator('#nav').isVisible(),false);await verifyBrand(page,'dark');await click(page,'releasehistory');assert.equal(await page.locator('#updateDialog h3').count(),1);assert.equal(await page.locator('#updateDialog h3').textContent(),'Version 2.1.0');assert.ok((await page.locator('#updateDialog').textContent()).includes('Choose Monthly or Weekly'));await page.locator('#updateDialog [data-up=close]').click();console.log('PASS Settings release notes show current version only');assert.equal(await page.locator('[data-act=categoryfeature]').count(),0);await click(page,'privacyfeature');await click(page,'closesettings');await balance(page,'£••••••');await click(page,'privacyvisibility');await balance(page,'£1,197.50');
  await click(page,'opensettings');await click(page,'trackspending');await click(page,'closesettings');assert.equal(await page.locator('#nav button').count(),3);await balance(page,'£1,197.50');
  await click(page,'opensettings');await click(page,'trackspending');await click(page,'theme','[data-value="light"]');assert.equal(await page.locator('html').getAttribute('data-theme'),'light');await verifyBrand(page,'light');await click(page,'theme','[data-value="dark"]');await click(page,'closesettings');assert.equal(await page.locator('#nav button').count(),4);
  await click(page,'opensettings');await page.waitForFunction(()=>document.querySelector('#saveStatus')?.textContent.includes('Saved on device'));await click(page,'closesettings');
@@ -61,13 +83,14 @@ async function ui(page){
      await balance(page,'£1,210.00');await readySW(page);assert.deepEqual(await read(page),fixture);
      mode='new';await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update()});
      await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
-     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.0.3',{exact:true}).waitFor();
-     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('app.js?v=2.0.3')),{},{timeout:30000});await button(page,'opensettings').waitFor({timeout:30000});
-     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 2.0.2 → 2.0.3 update with unchanged IndexedDB');
+     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.1.0',{exact:true}).waitFor();
+     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('app.js?v=2.1.0')),{},{timeout:30000});await button(page,'opensettings').waitFor({timeout:30000});
+     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 2.0.3 → 2.1.0 update with unchanged IndexedDB');
     }
     await ui(page);assert.deepEqual(errors,[]);console.log('PASS '+name+' navigation, sections, payment, spending, privacy, persistence and responsive layouts');
     if(name==='Chromium'){await readySW(page);await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();await balance(page,'£••••••');console.log('PASS Chromium offline reload from 2.0 cache');await click(page,'opensettings');await verifyBrand(page,'dark');console.log('PASS original logo available offline');await context.setOffline(false)}
     await context.close();
+    const weeklyContext=await browser.newContext({viewport:{width:430,height:932},isMobile:true,hasTouch:true,timezoneId:'UTC',reducedMotion:'reduce'});const weeklyPage=await weeklyContext.newPage();weeklyPage.setDefaultTimeout(20000);const weeklyErrors=[];weeklyPage.on('pageerror',err=>weeklyErrors.push(String(err)));await seed(weeklyPage,url);await weeklyUI(weeklyPage);assert.deepEqual(weeklyErrors,[]);await weeklyContext.close();
    }finally{await browser.close()}
   }
  }finally{await new Promise(resolve=>server.close(resolve))}
