@@ -60,6 +60,19 @@ w.openBill(null,null,null,'recurring');ok('Weekly recurring date required',w.nod
 let invalidWeekly=clone(d);invalidWeekly.months['2026-12'].weeklyPay.received={'2026-12-40':300};ok('Malformed weekly backup rejected',!w.validate(invalidWeekly));invalidWeekly=clone(d);invalidWeekly.paySchedules[0].day=9;ok('Invalid payday rejected',!w.validate(invalidWeekly));
 d.paySchedules.push({from:'2027-01',frequency:'monthly'});eq('Switch back restores monthly salary',w.salaryValue('2027-01'),250000);eq('Earlier weekly plan preserved',w.salaryValue('2026-12'),165000);ok('Weekly backup remains valid',w.validate(d));
 
+
+const scenario={version:1,months:{'2026-12':{salary:200000,extra:20000,rollover:999999,oneoffs:[{id:'a',name:'Rent',amount:60000,day:31}],overrides:{},weeklyPay:{amount:40000,opening:50000,received:{'2026-12-25':40000},extraReceived:5000},spending:[{id:'s',name:'Food',amount:10000,date:'2026-12-26'}]},'2027-01':{salary:222000,extra:0,rollover:0,oneoffs:[{id:'b',name:'Insurance',amount:20000,day:1}],overrides:{}}},series:[],paySchedules:[{from:'2026-12',frequency:'weekly',day:5}]};
+const z=harness(candidate,scenario);await z.boot;z.selectMonth('2026-12');
+let flow=z.weeklyForecast('2026-12','2026-12-29');eq('Confirmed cash excludes expected salary and projected rollover',flow.cash,85000);eq('December to January same-day commitments reserved before wages',flow.allowance,5000);eq('Next pay crosses year boundary',flow.nextPay,'2027-01-01');eq('Cross-month bills reserved',flow.due,80000);eq('Reserve amount',flow.reserve,80000);eq('No shortage in fully funded example',flow.shortfall,0);
+z.get().months['2026-12'].paidBills=['oneoff:a'];flow=z.weeklyForecast('2026-12','2026-12-29');eq('Early paid bill deducted only once',flow.allowance,5000);eq('Upcoming list excludes paid bill',flow.due,20000);
+z.get().months['2026-12'].weeklyPay.opening=40000;flow=z.weeklyForecast('2026-12','2026-12-29');eq('Negative projected minimum yields no allowance',flow.allowance,0);eq('Exact shortfall',flow.shortfall,5000);
+z.get().months['2027-01'].oneoffs[0].day=null;ok('Missing next month date blocks forecast',z.weeklyForecast('2026-12','2026-12-29').allowance===null);z.get().months['2027-01'].oneoffs[0].day=1;
+z.get().months['2026-12'].weeklyPay.opening=50000;z.get().months['2026-12'].spending.push({id:'s2',name:'More food',amount:1000,date:'2026-12-28'});eq('Spending reduces allowance by exact recorded amount',z.weeklyForecast('2026-12','2026-12-29').allowance,4000);
+z.get().months['2026-12'].weeklyPay.overrides={'2026-12-04':999999};eq('Unreceived wage override never becomes cash',z.weeklyForecast('2026-12','2026-12-29').cash,24000);
+eq('Five-payday month inherits weekly amount',z.salaryValue('2027-01'),200000);
+const copyWeekly=clone(z.get());ok('New weekly backup validates',z.validate(copyWeekly));await z.restore(copyWeekly);eq('Weekly plan backup round-trip exact',z.stored(),copyWeekly);
+const monthBefore=z.get().months['2026-12'].salary;z.get().paySchedules=[{from:'2026-12',frequency:'monthly'}];eq('Monthly mode restores original salary',z.salaryValue('2026-12'),monthBefore);ok('Weekly plan retained in monthly mode',!!z.get().months['2026-12'].weeklyPay);
+
 return checks
 }
 module.exports=runRegression;
