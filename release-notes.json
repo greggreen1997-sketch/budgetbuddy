@@ -1,6 +1,14 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "releases": [
+    {
+      "version": "2.1.1",
+      "notes": [
+        "Adaptive dashboard for larger unfolded and tablet-size displays, with a two-column overview when enough screen space is available.",
+        "Existing compact iPhone layouts, Settings and editing forms retain their original styling. Section reordering stays single-column.",
+        "No changes to financial calculations, weekly planning, storage or user data."
+      ]
+    },
     {
       "version": "2.1.0",
       "notes": [
