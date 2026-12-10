@@ -394,3 +394,21 @@ small,.note,.muted,.month-top .year,.gmg-footer{font-weight:var(--font-weight-bo
 .weekly-due{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .weekly-due span{min-width:0;overflow-wrap:anywhere}.weekly-due small{display:block;margin-top:4px}.weekly-due strong{max-width:50%;overflow-wrap:anywhere;text-align:right}
 .weekly-footnote{padding:0 14px 14px;margin:10px 0 0}
+
+/* 2.1.1: adaptive display, without changing the compact phone layout.
+   A height gate also preserves the existing phone landscape layout.
+   Keep linear section reordering; use the same DOM and financial state. */
+@media (min-width:650px) and (min-height:560px) {
+  body:not(.settings-open) main{max-width:1000px}
+  body:not(.settings-open) main:has([data-page-layout="spending"]){max-width:760px}
+  .dashboard-sections[data-page-layout="overview"]:not(:has(.layout-grip)){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);align-items:start;
+  }
+  .dashboard-sections[data-page-layout="overview"]:not(:has(.layout-grip))>.dashboard-section{min-width:0;margin:0}
+}
+@media (min-width:800px) and (min-height:560px) {
+  .dashboard-sections:is([data-page-layout="bills"],[data-page-layout="savings"]):not(:has(.layout-grip)){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);align-items:start;
+  }
+  .dashboard-sections:is([data-page-layout="bills"],[data-page-layout="savings"]):not(:has(.layout-grip))>.dashboard-section{min-width:0;margin:0}
+}
