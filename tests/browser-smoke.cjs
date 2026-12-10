@@ -59,10 +59,11 @@ async function adaptiveUI(page){
  const before=await read(page);
  const geometry=()=>page.evaluate(()=>[...document.querySelectorAll('#app,#nav,#modal,.monthpicker,.panel,.dashboard-section,.row,.section-toggle,.gmg-footer img')].map(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return [e.tagName,e.className,r.x,r.y,r.width,r.height,s.display,s.gridTemplateColumns,s.fontSize,s.fontWeight,s.color,s.backgroundColor,s.borderRadius,s.padding,s.margin]}));
  async function equalCompact(label){
+  await page.evaluate(()=>document.fonts.ready.then(()=>undefined));
   const now=await geometry();
-  await page.evaluate(css=>{const link=document.querySelector('link[rel=stylesheet]');const old=document.createElement('style');old.id='old-comparison';old.textContent=css;document.head.append(old);link.disabled=true},old['style.css'].toString());
+  const rules=await page.evaluate(()=>{const sheet=document.querySelector('link[rel=stylesheet]').sheet;const entries=[...sheet.cssRules].slice(-2);if(entries.length!==2||!entries[0].conditionText?.includes('650px')||!entries[1].conditionText?.includes('800px'))throw Error('Unexpected responsive rules');const text=entries.map(r=>r.cssText);sheet.deleteRule(sheet.cssRules.length-1);sheet.deleteRule(sheet.cssRules.length-1);return text});
   const baseline=await geometry();
-  await page.evaluate(()=>{document.querySelector('link[rel=stylesheet]').disabled=false;document.querySelector('#old-comparison').remove()});
+  await page.evaluate(rules=>{const sheet=document.querySelector('link[rel=stylesheet]').sheet;for(const rule of rules)sheet.insertRule(rule,sheet.cssRules.length)},rules);
   assert.deepEqual(now,baseline,'Compact computed styles and geometry: '+label);
  }
  async function currentTab(name){if(await page.locator('#nav button[aria-current=page]').getAttribute('data-value')!==name)await navigate(page,name)}
