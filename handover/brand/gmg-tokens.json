@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "color": {
+    "blue": "#38BDF8",
+    "black": "#090909",
+    "charcoal": "#191919",
+    "graphite": "#282828",
+    "steel": "#383838",
+    "silver": "#B0B0B0",
+    "white": "#FFFFFF"
+  },
+  "typography": {
+    "family": "Manrope",
+    "fallback": "system-ui, sans-serif",
+    "weights": {
+      "body": 400,
+      "secondary": 400,
+      "heading": 600,
+      "button": 600,
+      "title": 700,
+      "keyValue": 700
+    }
+  },
+  "radius": {
+    "sm": "8px",
+    "md": "12px",
+    "lg": "16px",
+    "xl": "24px",
+    "full": "9999px"
+  },
+  "icon": {
+    "library": "Lucide",
+    "stroke": "2px",
+    "size": {
+      "small": "16px",
+      "standard": "24px",
+      "feature": "32px"
+    },
+    "active": "#38BDF8",
+    "inactive": "#B0B0B0",
+    "primaryAction": "#FFFFFF"
+  },
+  "motion": {
+    "duration": {
+      "press": "150ms",
+      "select": "200ms",
+      "expand": "250ms",
+      "tab": "280ms",
+      "swipe": "280ms",
+      "page": "300ms",
+      "modal": "300ms",
+      "reorder": "250ms"
+    },
+    "respectReducedMotion": true
+  }
+}

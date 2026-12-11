@@ -1,0 +1,180 @@
+{
+  "productionCommit": "c9f422363bcea6ce61ee5103d137852ff7e9e982",
+  "version": "2.1.1",
+  "files": [
+    {
+      "path": "GMG_Logo_Master.png",
+      "sha": "04293ce970749ae4429572ae3c9f0d0a5fa2afc0",
+      "size": 1239936,
+      "mode": "100644"
+    },
+    {
+      "path": "LICENSE-lucide.txt",
+      "sha": "325e8ff0aae2dde3134c1ceed780a11d7bd8f544",
+      "size": 880,
+      "mode": "100644"
+    },
+    {
+      "path": "Manrope-OFL.txt",
+      "sha": "e271172a9ed0cddc895aabb6509f1c7d880b492d",
+      "size": 4387,
+      "mode": "100644"
+    },
+    {
+      "path": "README.md",
+      "sha": "b37c2cfa35c57ab06f958cde924272e5822f006a",
+      "size": 45,
+      "mode": "100644"
+    },
+    {
+      "path": "README.txt",
+      "sha": "dc2b47c0f727630ac732003360d6d5fec8592183",
+      "size": 1708,
+      "mode": "100644"
+    },
+    {
+      "path": "app.js",
+      "sha": "c4ed24ee9911eb9fe6ea24ad2724498435ead2e0",
+      "size": 98176,
+      "mode": "100644"
+    },
+    {
+      "path": "gmg-settings-logo.webp",
+      "sha": "0eba290893090291337c0a9abd70653eb4d75925",
+      "size": 3636,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-192.png",
+      "sha": "9c35d3d8a412350f28be0b878159cfcfe509bd9a",
+      "size": 1328,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-512.png",
+      "sha": "e5985a05eca5d770304c3499830cd61748b151a9",
+      "size": 3802,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-dark-192.png",
+      "sha": "40b076a9f4bec6a29c2eab51891f97ee8d6e895e",
+      "size": 25342,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-dark-512.png",
+      "sha": "2e5d50093d7a4cdf9a0bbc735728895a65c5fc3c",
+      "size": 113042,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-light-192.png",
+      "sha": "b4e880ef17001f7f7f778e5645c6e69f2603ad94",
+      "size": 27005,
+      "mode": "100644"
+    },
+    {
+      "path": "icon-light-512.png",
+      "sha": "5bc7ae85838855347ce618e05ad22765e2c78e78",
+      "size": 111948,
+      "mode": "100644"
+    },
+    {
+      "path": "index.html",
+      "sha": "4c63cbf71879d95c2851a24eaa6e5178a2a61fae",
+      "size": 1435,
+      "mode": "100644"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha": "f6b4a569ac2cd408eabf1d16c387af2f9ffc8f4d",
+      "size": 320,
+      "mode": "100644"
+    },
+    {
+      "path": "manrope-variable.ttf",
+      "sha": "75274da58537d6123b14f2cd0c355ad4681fc2b3",
+      "size": 164700,
+      "mode": "100644"
+    },
+    {
+      "path": "release-notes.json",
+      "sha": "4ccbace4a41b73cf1283fd654959bdcbe6ba820d",
+      "size": 5655,
+      "mode": "100644"
+    },
+    {
+      "path": "style.css",
+      "sha": "d919497c8f888c3088890e87a53e32627072ae34",
+      "size": 34259,
+      "mode": "100644"
+    },
+    {
+      "path": "sw.js",
+      "sha": "9876d0471f067fd55102aa7b8dc1627b23ed3757",
+      "size": 6201,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/browser-smoke.cjs",
+      "sha": "dd6171049a589c53f388655162ff9cd4d55b6df4",
+      "size": 22610,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/regression.cjs",
+      "sha": "cd3984e9b99753b2e6959861b1b839df8cb1ab7e",
+      "size": 27775,
+      "mode": "100644"
+    },
+    {
+      "path": "tests/update-version.cjs",
+      "sha": "ebebdefaf7e45910898198e9b4e9b9a8813e904a",
+      "size": 3447,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-master-dark.svg",
+      "sha": "14028df7fdf6a2ca597e19b9208105bff49b8eb9",
+      "size": 1164,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-master-light.svg",
+      "sha": "cecc94b206229346590f5e353e2a5fc709ae39af",
+      "size": 1164,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-v152-dark-180.png",
+      "sha": "b4c895fc6e99ad5e0a8fa29e38668c0303ccdd20",
+      "size": 22003,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-v152-dark-192.png",
+      "sha": "4e5284345588e94b4063f4a75577ed9e1da49a3c",
+      "size": 22996,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-v152-dark-512.png",
+      "sha": "f9925bac9d36a53f50cb842b3103959b7775a809",
+      "size": 92268,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-v152-light-192.png",
+      "sha": "64bd3a3b2e943291acbbffd7bff47658f3abd21d",
+      "size": 21605,
+      "mode": "100644"
+    },
+    {
+      "path": "wallet-v152-light-512.png",
+      "sha": "c3480e93ec5c7a94d334a62949eb77b70fdd2206",
+      "size": 80636,
+      "mode": "100644"
+    }
+  ]
+}
