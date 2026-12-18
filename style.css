@@ -55,7 +55,14 @@ main {
   --swipe-inset-top: env(safe-area-inset-top, 0px);
   --swipe-inset-bottom: env(safe-area-inset-bottom, 0px);
 }
-.months { touch-action: auto; }
+/* Reserve horizontal gestures for month navigation; keep vertical scroll and
+   intentional two-finger accessibility zoom. Clip translated month previews
+   before they can enlarge the mobile viewport. */
+body:not(.settings-open) #app {
+  touch-action: pan-y pinch-zoom;
+  overflow-x: clip;
+}
+.months { touch-action: pan-y pinch-zoom; }
 .month-preview {
   position: absolute;
   inset: calc(18px + env(safe-area-inset-top, 0px)) 16px auto;
