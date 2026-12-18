@@ -1,6 +1,14 @@
 {
-  "version": "2.1.1",
+  "version": "2.1.2",
   "releases": [
+    {
+      "version": "2.1.2",
+      "notes": [
+        "Improved month swiping on touchscreens to prevent the page shifting or scaling during horizontal gestures. Vertical scrolling and intentional pinch zoom remain available.",
+        "Improved offline cache recovery when app files are missing. Only verified files from the installed release are restored; saved budgets are not cleared.",
+        "No changes to budget calculations, database or backup format."
+      ]
+    },
     {
       "version": "2.1.1",
       "notes": [

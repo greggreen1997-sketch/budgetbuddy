@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process');
 const {chromium,webkit}=require('playwright');
 const root=path.join(__dirname,'..');process.chdir(root);
-const oldCommit='1c6b26c76fd4e8bcb6645504fe81c287c1c22fcb',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
+const oldCommit='c9f422363bcea6ce61ee5103d137852ff7e9e982',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
 const old=Object.fromEntries(shell.map(p=>[p,cp.execFileSync('git',['show',oldCommit+':'+p])]));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png'};
 let mode='old';
@@ -23,6 +23,49 @@ async function click(page,act,attrs=''){await button(page,act,attrs).click()}
 async function navigate(page,tab){await click(page,'tab','[data-value="'+tab+'"]')}
 async function balance(page,value){assert.equal((await page.locator('.balance').textContent()).trim(),value)}
 async function readySW(page){await page.evaluate(async()=>{await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}))})}
+
+
+// Real Chromium touch input (not a synthetic DOM touch event); actual iPhone
+// Safari/Home Screen testing is still required.
+async function touchUI(page, context){
+ const cdp=await context.newCDPSession(page);
+ const current=()=>page.locator('.month-page:not(.month-preview) .month.active').getAttribute('data-month');
+ const step=async (x,y,dx,dy)=>{
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let i=1;i<=8;i++){
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx*i/8,y:y+dy*i/8}]});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&Math.abs(visualViewport.scale-1)<.01),'No horizontal overflow or unintended zoom');
+  }
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.waitForFunction(()=>!document.querySelector('.month-preview'));
+ };
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.setViewportSize({width:375,height:660});
+ const initial=await current(),before=await read(page);
+ await step(285,220,-160,0);
+ assert.notEqual(await current(),initial);
+ await step(90,220,160,0);
+ assert.equal(await current(),initial);
+ await step(200,420,0,-125);
+ assert.equal(await current(),initial);
+ assert.deepEqual(await read(page),before);
+ await page.setViewportSize({width:430,height:932});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ console.log('PASS real Chromium touch swipes, vertical gesture, viewport stability and unchanged stored budget');
+}
+async function cacheRecoveryUI(page,context){
+ const before=await read(page);
+ const cache='budgetbuddy-v2.1.2',file='./app.js?v=2.1.2';
+ await readySW(page);
+ await page.evaluate(async ({cache,file})=>{const c=await caches.open(cache);if(!await c.delete(file))throw Error('Expected cached script')},{cache,file});
+ await context.setOffline(true);await page.reload();await page.getByRole('heading',{name:'BudgetBuddy could not load'}).waitFor();
+ await context.setOffline(false);await page.reload();await page.locator('.balance').waitFor();
+ assert.deepEqual(await read(page),before);
+ assert.ok(await page.evaluate(async ({cache,file})=>!!(await (await caches.open(cache)).match(file)),{cache,file}));
+ await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();
+ assert.deepEqual(await read(page),before);await context.setOffline(false);
+ console.log('PASS actual worker missing-cache recovery, offline fallback, refill and unchanged IndexedDB');
+}
 
 async function verifyBrand(page,theme){
  const img=page.locator('.gmg-footer img');await img.evaluate(el=>el.decode());
@@ -95,7 +138,7 @@ async function ui(page){
  await navigate(page,'spending');await balance(page,'£45.00');assert.equal(await page.locator('.category-track').count(),1);await click(page,'spendfilter','[data-filter="category:Groceries"]');assert.equal(await page.locator('[data-act="spend"][data-id="s2"]').count(),0);await click(page,'spendfilter','[data-filter="category:Groceries"]');
  await click(page,'spend',':not([data-id])');await page.locator('#name').fill('Train fare');await page.locator('#amount').fill('12.50');await page.locator('#newCategory').fill('Travel');await page.locator('#date').fill(month+'-01');await page.locator('#form button[type=submit]').click();await page.locator('#modal').waitFor({state:'hidden'});await balance(page,'£57.50');
  await navigate(page,'overview');await balance(page,'£1,197.50');
- await click(page,'opensettings');assert.equal(await page.locator('#nav').isVisible(),false);await verifyBrand(page,'dark');await click(page,'releasehistory');assert.equal(await page.locator('#updateDialog h3').count(),1);assert.equal(await page.locator('#updateDialog h3').textContent(),'Version 2.1.1');assert.ok((await page.locator('#updateDialog').textContent()).includes('Adaptive dashboard'));await page.locator('#updateDialog [data-up=close]').click();console.log('PASS Settings release notes show current version only');assert.equal(await page.locator('[data-act=categoryfeature]').count(),0);await click(page,'privacyfeature');await click(page,'closesettings');await balance(page,'£••••••');await click(page,'privacyvisibility');await balance(page,'£1,197.50');
+ await click(page,'opensettings');assert.equal(await page.locator('#nav').isVisible(),false);await verifyBrand(page,'dark');await click(page,'releasehistory');assert.equal(await page.locator('#updateDialog h3').count(),1);assert.equal(await page.locator('#updateDialog h3').textContent(),'Version 2.1.2');assert.ok((await page.locator('#updateDialog').textContent()).includes('Improved month swiping'));await page.locator('#updateDialog [data-up=close]').click();console.log('PASS Settings release notes show current version only');assert.equal(await page.locator('[data-act=categoryfeature]').count(),0);await click(page,'privacyfeature');await click(page,'closesettings');await balance(page,'£••••••');await click(page,'privacyvisibility');await balance(page,'£1,197.50');
  await click(page,'opensettings');await click(page,'trackspending');await click(page,'closesettings');assert.equal(await page.locator('#nav button').count(),3);await balance(page,'£1,197.50');
  await click(page,'opensettings');await click(page,'trackspending');await click(page,'theme','[data-value="light"]');assert.equal(await page.locator('html').getAttribute('data-theme'),'light');await verifyBrand(page,'light');await click(page,'theme','[data-value="dark"]');await click(page,'closesettings');assert.equal(await page.locator('#nav button').count(),4);
  await click(page,'opensettings');await page.waitForFunction(()=>document.querySelector('#saveStatus')?.textContent.includes('Saved on device'));await click(page,'closesettings');
@@ -114,12 +157,13 @@ async function ui(page){
      await balance(page,'£1,210.00');await readySW(page);assert.deepEqual(await read(page),fixture);
      mode='new';await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update()});
      await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting);
-     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.1.1',{exact:true}).waitFor();
-     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('app.js?v=2.1.1')),{},{timeout:30000});await button(page,'opensettings').waitFor({timeout:30000});
-     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 2.1.0 → 2.1.1 update with unchanged IndexedDB');
+     await page.locator('#updateBanner [data-up=details]').click();await page.locator('#updateDialog').getByText('BudgetBuddy 2.1.2',{exact:true}).waitFor();
+     await page.locator('#updateDialog [data-up=warning]').click();await page.locator('#updateDialog [data-up=install]').click();await page.waitForFunction(()=>performance.getEntriesByType('resource').some(e=>e.name.includes('app.js?v=2.1.2')),{},{timeout:30000});await button(page,'opensettings').waitFor({timeout:30000});
+     assert.deepEqual(await read(page),fixture);console.log('PASS Chromium real 2.1.1 → 2.1.2 update with unchanged IndexedDB');
     }
+    if(name==='Chromium'){await touchUI(page,context);await cacheRecoveryUI(page,context)}
     await ui(page);await adaptiveUI(page);assert.deepEqual(errors,[]);console.log('PASS '+name+' navigation, sections, payment, spending, privacy, persistence and responsive layouts');
-    if(name==='Chromium'){await readySW(page);await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();await balance(page,'£••••••');console.log('PASS Chromium offline reload from 2.0 cache');await click(page,'opensettings');await verifyBrand(page,'dark');console.log('PASS original logo available offline');await context.setOffline(false)}
+    if(name==='Chromium'){await readySW(page);await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();await balance(page,'£••••••');console.log('PASS Chromium offline reload from current cache');await click(page,'opensettings');await verifyBrand(page,'dark');console.log('PASS original logo available offline');await context.setOffline(false)}
     await context.close();
     const weeklyContext=await browser.newContext({viewport:{width:430,height:932},isMobile:true,hasTouch:true,timezoneId:'UTC',reducedMotion:'reduce'});const weeklyPage=await weeklyContext.newPage();weeklyPage.setDefaultTimeout(20000);const weeklyErrors=[];weeklyPage.on('pageerror',err=>weeklyErrors.push(String(err)));await seed(weeklyPage,url);await weeklyUI(weeklyPage);assert.deepEqual(weeklyErrors,[]);await weeklyContext.close();
    }finally{await browser.close()}
