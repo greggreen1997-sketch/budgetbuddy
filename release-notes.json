@@ -1,6 +1,13 @@
 {
-  "version": "2.1.2",
+  "version": "2.1.3",
   "releases": [
+    {
+      "version": "2.1.3",
+      "notes": [
+        "Recurring bills now show the amount left to pay alongside the existing paid bill count when bill payment tracking is enabled.",
+        "No changes to budget calculations, saved data or one-off bill summaries."
+      ]
+    },
     {
       "version": "2.1.2",
       "notes": [
