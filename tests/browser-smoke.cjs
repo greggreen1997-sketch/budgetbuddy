@@ -6,10 +6,11 @@ const root=path.join(__dirname,'..');process.chdir(root);
 const oldCommit='c9f422363bcea6ce61ee5103d137852ff7e9e982',shell=['index.html','app.js','style.css','sw.js','release-notes.json'];
 const old=Object.fromEntries(shell.map(p=>[p,cp.execFileSync('git',['show',oldCommit+':'+p])]));
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.ttf':'font/ttf','.webp':'image/webp','.png':'image/png'};
-let mode='old';
+let mode='old', blockRecovery=false;
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),p=u.pathname==='/'?'index.html':u.pathname.slice(1);
  res.setHeader('Cache-Control','no-store');
+ if(blockRecovery && p==='app.js'){res.writeHead(503);res.end('Synthetic unavailable script');return}
  if(p==='seed.html'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Test seed</title>');return}
  if(!/^[a-zA-Z0-9._-]+$/.test(p)){res.writeHead(404);res.end();return}
  try{const body=mode==='old'&&old[p]?old[p]:fs.readFileSync(path.join(root,p));res.setHeader('Content-Type',mime[path.extname(p)]||'application/octet-stream');res.end(body)}catch{res.writeHead(404);res.end()}
@@ -58,8 +59,12 @@ async function cacheRecoveryUI(page,context){
  const cache='budgetbuddy-v2.1.2',file='./app.js?v=2.1.2';
  await readySW(page);
  await page.evaluate(async ({cache,file})=>{const c=await caches.open(cache);if(!await c.delete(file))throw Error('Expected cached script')},{cache,file});
- await context.setOffline(true);await page.reload();await page.getByRole('heading',{name:'BudgetBuddy could not load'}).waitFor();
- await context.setOffline(false);await page.reload();await page.locator('.balance').waitFor();
+ // Chromium's offline emulation may not cover SW-initiated fetches.
+ // Reject the network request at the synthetic server to exercise recovery failure.
+ blockRecovery=true;
+ try { const response=await page.reload();assert.equal(response.status(),503);await page.getByRole('heading',{name:'BudgetBuddy could not load'}).waitFor(); }
+ finally { blockRecovery=false; }
+ await page.reload();await page.locator('.balance').waitFor();
  assert.deepEqual(await read(page),before);
  assert.ok(await page.evaluate(async ({cache,file})=>!!(await (await caches.open(cache)).match(file)),{cache,file}));
  await context.setOffline(true);await page.reload();await page.locator('.balance').waitFor();
